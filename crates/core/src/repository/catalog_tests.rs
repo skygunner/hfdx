@@ -2,6 +2,19 @@ use super::*;
 use serde_json::json;
 
 #[test]
+fn gated_lfs_file_with_masked_digest_is_listed_without_a_content_hash() {
+    let raw: TreeEntry = serde_json::from_value(json!({
+        "type": "file", "path": "Mix-31G.gguf", "size": 30881001728_u64,
+        "oid": "a".repeat(40), "lfs": {"oid": "*".repeat(64), "size": 30881001728_u64}
+    }))
+    .unwrap();
+    let entry = raw.into_entry().unwrap().unwrap();
+    assert_eq!(entry.path.as_str(), "Mix-31G.gguf");
+    assert_eq!(entry.size.get(), 30881001728);
+    assert!(entry.content_hash.is_none());
+}
+
+#[test]
 fn tree_hashes_distinguish_lfs_sha256_from_git_blob_sha1() {
     for (lfs, expected_algorithm, expected_length) in [
         (false, HashAlgorithm::GitSha1, 40),

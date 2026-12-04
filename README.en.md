@@ -56,6 +56,7 @@ In the TUI, Tab moves between fields and your terminal's paste shortcut works in
 ## How downloads work
 
 - The Slint GUI and Ratatui TUI share a Rust core that pins the repository revision, manages the queue and verifies files. An external aria2c process transfers the data and resumes partial files. Exiting stops transfers. Reopen the task and resume when ready. Keep its .hfdx directory and .aria2 control files.
+- When browsing a gated Hugging Face repository anonymously, you can see file names and sizes even if the Hub hides their LFS checksums. Downloading restricted files requires a token from an account with access.
 - Verification uses an upstream digest where available, such as LFS SHA-256 or Git blob SHA-1. Files without a supported digest appear as unverified. Existing files can be compared before resolving a conflict.
 - Anonymous downloads are subject to platform quotas and rate limits. Save a read token for large or repeated downloads. Gated repositories also require account approval. A temporary endpoint token takes precedence over the saved platform token. Clear it to use the saved credential again. Linux settings normally live in `~/.config/hfdx/settings.json`. Keep this file private when sharing logs or feedback.
 - Transfers and verification share a concurrency limit. Reduce the concurrent file count if a mechanical drive struggles with simultaneous reads and writes. Allow enough disk space for the selected files and for staging replacements.

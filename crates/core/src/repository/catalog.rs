@@ -50,7 +50,12 @@ impl TreeEntry {
                         if lfs.size != size {
                             return Err(RepositoryError::InvalidResponse);
                         }
-                        Some((HashAlgorithm::Sha256, lfs.oid, 64))
+                        // The Hub masks the LFS digest of gated files for anonymous listings.
+                        if lfs.oid.as_bytes() == [b'*'; 64] {
+                            None
+                        } else {
+                            Some((HashAlgorithm::Sha256, lfs.oid, 64))
+                        }
                     }
                     None => oid.map(|oid| (HashAlgorithm::GitSha1, oid, 40)),
                 };
