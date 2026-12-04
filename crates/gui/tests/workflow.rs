@@ -395,7 +395,6 @@ fn public_gguf_combinations_preview_exact_union() {
                     )
                     .unwrap();
                     capture(&ui, &directory, "public-two-combinations");
-                    ui.set_profiles_expanded(false);
                     ui.set_selected_only(true);
                     ui.invoke_selected_only_edited(true);
                     step.set(2);
@@ -457,4 +456,65 @@ fn clean_shutdown_with_service_warning_succeeds() {
             .as_ref()
             .is_some_and(|warning| !warning.is_empty())
     );
+}
+
+#[test]
+fn taller_window_exposes_more_combinations_and_files_below_the_same_headers() {
+    use slint::platform::{PointerEventButton, WindowEvent};
+
+    let ui = AppWindow::new().unwrap();
+    ui.set_has_profiles(true);
+    ui.set_ready(true);
+    ui.set_editable(true);
+    ui.set_profiles(slint::ModelRc::new(slint::VecModel::from(
+        (0..60)
+            .map(|index| ProfileRow {
+                index,
+                label: format!("Combination {index}").into(),
+                complete: true,
+                ..Default::default()
+            })
+            .collect::<Vec<_>>(),
+    )));
+    ui.set_rows(slint::ModelRc::new(slint::VecModel::from(
+        (0..60)
+            .map(|i| FileRow {
+                path: format!("file-{i}.gguf").into(),
+                ..Default::default()
+            })
+            .collect::<Vec<_>>(),
+    )));
+    let hit = Rc::new(Cell::new(None));
+    let result = hit.clone();
+    ui.on_profile_toggle(move |index, _| result.set(Some(index)));
+    let result = hit.clone();
+    ui.on_inspect(move |index| result.set(Some(index)));
+    let click_row = |x, y| {
+        hit.set(None);
+        let position = slint::LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        ui.window()
+            .dispatch_event(WindowEvent::PointerPressed { position, button });
+        ui.window()
+            .dispatch_event(WindowEvent::PointerReleased { position, button });
+        hit.get()
+            .expect("the visible row should respond to a click")
+    };
+    ui.show().unwrap();
+    ui.window().set_size(slint::LogicalSize::new(1040., 760.));
+    ui.window().take_snapshot().unwrap();
+    let first = [click_row(100., 401.), click_row(550., 401.)];
+    ui.window().set_size(slint::LogicalSize::new(1040., 1120.));
+    ui.window().take_snapshot().unwrap();
+    for (x, previous) in [100., 550.].into_iter().zip(first) {
+        assert_eq!(
+            click_row(x, 401.),
+            previous,
+            "the header should stay compact"
+        );
+        assert!(
+            click_row(x, 753.) >= previous + 10,
+            "additional height should expose more rows"
+        );
+    }
 }

@@ -126,6 +126,7 @@ export component FilesPane inherits VerticalBox {
     Text { text: root.catalog-status; wrap: word-wrap; }
     if root.hidden-count > 0: Text { text: @tr("Some checked files are hidden by the current filter."); wrap: word-wrap; }
     HorizontalLayout {
+        height: Tokens.control;
         width: 100%;
         spacing: Tokens.gap;
         Rectangle {
@@ -150,8 +151,6 @@ export component FilesPane inherits VerticalBox {
     ListView {
         vertical-stretch: 1;
         min-height: 160px;
-        preferred-height: 200px;
-        max-height: 280px;
         for row[index] in root.rows: Rectangle {
                 height: Tokens.control;
                 HorizontalLayout {

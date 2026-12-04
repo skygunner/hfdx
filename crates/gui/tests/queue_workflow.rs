@@ -113,7 +113,9 @@ fn gui_adds_second_repository_and_appends_without_resetting_active_download() {
                 assert_eq!(ui.get_remove_confirmation_id(), ui.get_opened_task_id());
                 ui.set_remove_confirmation_id("".into());
                 ui.set_tasks_open(false);
-                ui.set_repository("fixture/B".into());
+                ui.set_repository(
+                    format!("{}/fixture/B", ui.get_endpoint().trim_end_matches('/')).into(),
+                );
                 // Reproduce switching repositories without editing the previous task's folder.
                 ui.invoke_load();
             }
@@ -132,7 +134,10 @@ fn gui_adds_second_repository_and_appends_without_resetting_active_download() {
                 && snapshot.selection.selected.is_empty() =>
             {
                 stage.set(6);
-                ui.invoke_selection_action(0);
+                let rows = ui.get_rows();
+                assert_eq!(rows.row_count(), 1);
+                assert_eq!(rows.row_data(0).unwrap().path, "small-complete.bin");
+                ui.invoke_toggle(0, true);
             }
             6 if repo == Some("fixture/B") && snapshot.selection.summary.selected_count == 1 => {
                 stage.set(7);
@@ -286,8 +291,8 @@ fn gui_adds_second_repository_and_appends_without_resetting_active_download() {
             }
             19 if queue.conflicts.is_some() => {
                 stage.set(20);
-                ui.set_conflict_policy(2);
-                ui.invoke_confirm_conflicts(2);
+                ui.set_conflict_policy(3);
+                ui.invoke_confirm_conflicts(3);
             }
             20 if queue.tasks.len() == 3
                 && queue

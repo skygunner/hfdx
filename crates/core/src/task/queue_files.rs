@@ -268,8 +268,13 @@ pub(super) async fn decide(
         } else {
             None
         };
-        let replace = policy != ConflictPolicy::NewerOnly
-            || remote.is_some_and(|time| time > conflict.local_modified_ms);
+        let replace = match policy {
+            ConflictPolicy::Skip => false,
+            ConflictPolicy::Overwrite | ConflictPolicy::Archive => true,
+            ConflictPolicy::NewerOnly => {
+                remote.is_some_and(|time| time > conflict.local_modified_ms)
+            }
+        };
         let file = TaskFile {
             entry: conflict.entry,
             completed: !replace,
@@ -281,7 +286,7 @@ pub(super) async fn decide(
             },
             disposition: if replace {
                 FileDisposition::Download
-            } else if remote.is_none() {
+            } else if policy == ConflictPolicy::NewerOnly && remote.is_none() {
                 FileDisposition::TimeUnknown
             } else {
                 FileDisposition::KeptDifferent

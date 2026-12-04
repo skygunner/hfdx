@@ -1,4 +1,4 @@
-import { AboutSlint, Button, ComboBox, ListView, HorizontalBox, LineEdit, ScrollView, SpinBox, VerticalBox, CheckBox, ProgressIndicator, TextEdit, Palette } from "std-widgets.slint";
+import { AboutSlint, RadioGroup, Button, ComboBox, ListView, HorizontalBox, LineEdit, ScrollView, SpinBox, VerticalBox, CheckBox, ProgressIndicator, TextEdit, Palette } from "std-widgets.slint";
 import { Tokens } from "tokens.slint";
 import { HelpButton, HelpField } from "icons.slint";
 import { FileRow, FilesPane, DestinationPane } from "files.slint";
@@ -33,7 +33,7 @@ export component AppWindow inherits Window {
     in property <string> build-info;
     in property <[ProfileRow]> profiles;
     in-out property <string> profile-filter;
-    in-out property <bool> profiles-expanded: true;
+    in property <bool> has-profiles;
     callback profile-toggle(int, bool);
     in-out property <bool> tasks-open;
     in-out property <bool> starting;
@@ -182,7 +182,7 @@ export component AppWindow inherits Window {
     }
 
     workspace := FocusScope {
-        enabled: !root.restart-prompt;
+        enabled: !root.restart-prompt && !root.conflict-open;
         key-pressed(event) => {
             if event.text == Key.Escape && (root.panel-open || root.options-open) {
                 root.close-panels();
@@ -247,31 +247,8 @@ export component AppWindow inherits Window {
                 vertical-stretch: 1;
                 VerticalBox {
                     spacing: Tokens.gap;
-                    if root.conflict-open: VerticalBox {
-                        spacing: Tokens.gap;
-                        Text { text: @tr("Existing files have different content"); font-size: Tokens.heading; }
-                        Text { text: root.conflict-summary; wrap: word-wrap; }
-                        Text { text: @tr("Only these conflicting files need a decision. Other versions in this folder stay unchanged."); wrap: word-wrap; }
-                        ListView {
-                            height: 144px;
-                            for item in root.conflict-rows: VerticalBox {
-                                Text { text: item.path; overflow: elide; }
-                                Text { text: @tr("Local") + ": " + item.local; overflow: elide; }
-                                Text { text: @tr("Remote") + ": " + item.remote; overflow: elide; }
-                            }
-                        }
-                        HorizontalBox {
-                            HelpButton { label: @tr("Overwrite"); help: @tr("Replace only conflicting files with the selected remote version."); checked: root.conflict-policy == 0; clicked => { root.conflict-policy = 0; } }
-                            HelpButton { label: @tr("Only if remote is newer"); help: @tr("Compare remote file commit time with local modification time. Keep local when time is unavailable."); checked: root.conflict-policy == 1; clicked => { root.conflict-policy = 1; } }
-                            HelpButton { label: @tr("Archive then replace"); help: @tr("Move only conflicting old files into archive, preserving their paths."); checked: root.conflict-policy == 2; clicked => { root.conflict-policy = 2; } }
-                        }
-                        HorizontalBox {
-                            HelpButton { label: @tr("Confirm and add"); help: @tr("Apply this policy to this submission only."); enabled: root.conflict-policy >= 0 && !root.starting && !root.queue-preparing; primary: true; clicked => { root.confirm-conflicts(root.conflict-policy); } }
-                            HelpButton { label: @tr("Cancel submission"); help: @tr("Keep the draft and leave existing tasks and files unchanged."); clicked => { root.cancel-submission(); } }
-                        }
-                    }
                     if root.queue-preparing: Text { text: root.queue-preparation; wrap: word-wrap; }
-                    if root.queue-cancellable: HelpButton { label: @tr("Cancel submission"); help: @tr("Keep the draft and leave existing tasks and files unchanged."); clicked => { root.cancel-submission(); } }
+                    if root.queue-cancellable && !root.conflict-open: HelpButton { label: @tr("Cancel submission"); help: @tr("Keep the draft and leave existing tasks and files unchanged."); clicked => { root.cancel-submission(); } }
                     Text { text: @tr("1 Choose a repository"); font-size: Tokens.heading; }
                     HorizontalLayout {
                         spacing: Tokens.gap;
@@ -329,62 +306,86 @@ export component AppWindow inherits Window {
                             vertical-alignment: center;
                         }
                     }
-                    Text { text: @tr("This reads the file list only. It does not download or load the model."); wrap: word-wrap; }
                     if root.token-notice != "": HorizontalBox {
                         Text { text: root.token-notice; wrap: word-wrap; horizontal-stretch: 1; }
                         Button { text: @tr("Set up tokens"); clicked => { root.settings-open = true; } }
                     }
-                    Text { text: root.catalog-summary; wrap: word-wrap; }
-                    Text { text: root.queue-mode ? root.catalog-status : root.status; wrap: word-wrap; }
+                    if root.catalog-summary != "": Text { text: root.catalog-summary; wrap: word-wrap; }
                     if root.error != "": HorizontalLayout {
                         spacing: Tokens.gap;
                         Text { text: root.error; wrap: word-wrap; horizontal-stretch: 1; accessible-label: root.error; }
                         Button { height: Tokens.control; vertical-stretch: 0; text: @tr("Open settings"); clicked => { root.settings-open = true; } }
                     }
-                    Text { text: @tr("2 Choose files"); font-size: Tokens.heading; }
-                    if root.profiles.length > 0: VerticalBox {
-                        HorizontalBox {
-                            Text { text: @tr("Download combinations (multiple selection)"); horizontal-stretch: 1; }
-                            Button { height: Tokens.control; vertical-stretch: 0; text: root.profiles-expanded ? @tr("Preview final files") : @tr("Choose combinations"); clicked => { root.profiles-expanded = !root.profiles-expanded; root.filter = ""; root.filter-edited(""); root.selected-only = true; root.selected-only-edited(true); } }
-                        }
-                        if root.profiles-expanded: LineEdit { height: Tokens.control; vertical-stretch: 0; text <=> root.profile-filter; placeholder-text: @tr("Search combinations"); edited => { root.refresh(); } }
-                        if root.profiles-expanded: ListView {
-                            height: 120px;
-                                for item in root.profiles: CheckBox {
-                                    text: item.label + (item.partial ? @tr(" (custom selection)") : ""); checked: item.selected;
-                                    enabled: root.editable && item.complete;
-                                    toggled => { root.profile-toggle(item.index, self.checked); }
+                    HorizontalLayout {
+                        spacing: Tokens.section;
+                        vertical-stretch: 1;
+                        if root.has-profiles: VerticalBox {
+                            width: min(300px, root.width * 0.30);
+                            spacing: Tokens.gap;
+                            Text { text: "2 " + @tr("Download combinations (multiple selection)"); font-size: Tokens.heading; wrap: word-wrap; }
+                            LineEdit { height: Tokens.control; text <=> root.profile-filter; placeholder-text: @tr("Search combinations"); edited => { root.refresh(); } }
+                            ListView {
+                                min-height: 160px;
+                                vertical-stretch: 1;
+                                for item in root.profiles: HorizontalLayout {
+                                    spacing: Tokens.small;
+                                    CheckBox {
+                                        width: Tokens.control;
+                                        checked: item.selected;
+                                        enabled: root.editable && item.complete;
+                                        accessible-label: name.text;
+                                        toggled => { root.profile-toggle(item.index, self.checked); }
+                                    }
+                                    Rectangle {
+                                        horizontal-stretch: 1;
+                                        min-height: max(Tokens.control, name.preferred-height + Tokens.small);
+                                        name := Text {
+                                            width: parent.width;
+                                            text: item.label + (item.partial ? @tr(" (custom selection)") : "");
+                                            wrap: word-wrap;
+                                            vertical-alignment: center;
+                                        }
+                                        TouchArea {
+                                            enabled: root.editable && item.complete;
+                                            clicked => { root.profile-toggle(item.index, !item.selected); }
+                                        }
+                                    }
                                 }
+                            }
                         }
-                        Text { text: @tr("The checked files below are the final download list. Shared files count once. MTP and vision files are optional selections."); wrap: word-wrap; }
-                    }
-                    files := FilesPane {
-                        filter <=> root.filter;
-                        selected-only <=> root.selected-only;
-                        destination <=> root.destination;
-                        details <=> root.details;
-                        rows: root.rows;
-                        summary: root.summary;
-                        catalog-status: root.catalog-status;
-                        options-summary: root.current-options;
-                        start-reason: root.start-reason;
-                        matching-count: root.matching-count;
-                        selected-count: root.selected-count;
-                        hidden-count: root.hidden-count;
-                        header-state: root.header-state;
-                        ready: root.ready;
-                        loading: root.loading;
-                        can-start: root.can-start;
-                        enabled: root.editable;
-                        filter-edited(value) => { root.filter-edited(value); }
-                        selected-only-edited(value) => { root.selected-only-edited(value); }
-                        selection-action(value) => { root.selection-action(value); }
-                        toggle(index, checked) => { root.toggle(index, checked); }
-                        inspect(index) => { root.inspect(index); }
-                        start => { root.start(); }
-                        browse => { root.browse(); }
-                        choose-recent => { root.history-open = true; root.settings-open = false; }
-                        open-options => { root.options-open = !root.options-open; }
+                        VerticalBox {
+                            horizontal-stretch: 1;
+                            Text { text: root.has-profiles ? @tr("File") : @tr("2 Choose files"); font-size: Tokens.heading; }
+                            files := FilesPane {
+                                vertical-stretch: 1;
+                                filter <=> root.filter;
+                                selected-only <=> root.selected-only;
+                                destination <=> root.destination;
+                                details <=> root.details;
+                                rows: root.rows;
+                                summary: root.summary;
+                                catalog-status: root.catalog-status;
+                                options-summary: root.current-options;
+                                start-reason: root.start-reason;
+                                matching-count: root.matching-count;
+                                selected-count: root.selected-count;
+                                hidden-count: root.hidden-count;
+                                header-state: root.header-state;
+                                ready: root.ready;
+                                loading: root.loading;
+                                can-start: root.can-start;
+                                enabled: root.editable;
+                                filter-edited(value) => { root.filter-edited(value); }
+                                selected-only-edited(value) => { root.selected-only-edited(value); }
+                                selection-action(value) => { root.selection-action(value); }
+                                toggle(index, checked) => { root.toggle(index, checked); }
+                                inspect(index) => { root.inspect(index); }
+                                start => { root.start(); }
+                                browse => { root.browse(); }
+                                choose-recent => { root.history-open = true; root.settings-open = false; }
+                                open-options => { root.options-open = !root.options-open; }
+                            }
+                        }
                     }
 
                 }
@@ -412,7 +413,7 @@ export component AppWindow inherits Window {
                     spacing: Tokens.gap;
                     Text { text: root.queue-mode ? root.queue-preparation : @tr("Initializing download task. Connecting to the download engine…"); wrap: word-wrap; }
                     Text { text: @tr("Please wait. You can switch pages while the task is prepared."); wrap: word-wrap; }
-                    if root.queue-cancellable: HelpButton { label: @tr("Cancel submission"); help: @tr("Keep the draft and leave existing tasks and files unchanged."); clicked => { root.cancel-submission(); } }
+                    if root.queue-cancellable && !root.conflict-open: HelpButton { label: @tr("Cancel submission"); help: @tr("Keep the draft and leave existing tasks and files unchanged."); clicked => { root.cancel-submission(); } }
                 }
                 if root.queue-mode: HorizontalBox {
                     Text { text: root.queue-summary; horizontal-stretch: 1; wrap: word-wrap; }
@@ -727,6 +728,53 @@ export component AppWindow inherits Window {
                     spacing: Tokens.gap;
                     options-close := Button { height: Tokens.control; vertical-stretch: 0; text: @tr("Close"); clicked => { root.options-open = false; } }
                     Button { height: Tokens.control; vertical-stretch: 0; text: @tr("Open settings"); clicked => { root.options-open = false; root.settings-open = true; } }
+                }
+            }
+        }
+    }
+    changed conflict-open => {
+        if root.conflict-open { conflicts.show(); } else { conflicts.close(); }
+    }
+    conflicts := PopupWindow {
+        x: 0; y: 0;
+        width: root.width;
+        height: root.height;
+        close-policy: no-auto-close;
+        Rectangle {
+            background: #0008;
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: min(700px, parent.width - 32px);
+                height: min(510px, parent.height - 32px);
+                background: Tokens.surface;
+                border-radius: 8px;
+                VerticalBox {
+                    padding: Tokens.section;
+                    spacing: Tokens.gap;
+                    Text { text: @tr("Existing files have different content"); font-size: Tokens.heading; }
+                    Text { text: root.conflict-summary; wrap: word-wrap; }
+                    Text { text: @tr("Only these conflicting files need a decision. Other versions in this folder stay unchanged."); wrap: word-wrap; }
+                    ListView {
+                        vertical-stretch: 1;
+                        for item in root.conflict-rows: VerticalBox {
+                            Text { text: item.path; wrap: word-wrap; }
+                            Text { text: @tr("Local") + ": " + item.local; wrap: word-wrap; }
+                            Text { text: @tr("Remote") + ": " + item.remote; wrap: word-wrap; }
+                        }
+                    }
+                    if root.conflict-open: RadioGroup {
+                        title: @tr("Choose how to handle conflicting files");
+                        RadioButton { text: @tr("Skip conflicting files"); toggled => { if self.checked { root.conflict-policy = 0; } } }
+                        RadioButton { text: @tr("Overwrite"); toggled => { if self.checked { root.conflict-policy = 1; } } }
+                        RadioButton { text: @tr("Only if remote is newer"); toggled => { if self.checked { root.conflict-policy = 2; } } }
+                        RadioButton { text: @tr("Archive then replace"); toggled => { if self.checked { root.conflict-policy = 3; } } }
+                    }
+                    HorizontalBox {
+                        alignment: end;
+                        Button { text: @tr("Cancel submission"); clicked => { root.cancel-submission(); } }
+                        Button { text: @tr("Confirm and add"); primary: true; enabled: root.conflict-policy >= 0 && !root.starting; clicked => { root.confirm-conflicts(root.conflict-policy); } }
+                    }
                 }
             }
         }

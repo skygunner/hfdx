@@ -10,6 +10,7 @@ pub enum ConflictPolicy {
     Overwrite,
     NewerOnly,
     Archive,
+    Skip,
 }
 #[derive(Clone, Debug)]
 pub struct ConflictFile {

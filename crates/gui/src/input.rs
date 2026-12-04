@@ -93,6 +93,7 @@ pub fn load(ui: &AppWindow) -> Result<CoreCommand, String> {
     ui.set_endpoint(repository.endpoint.url().as_str().into());
     ui.set_revision(repository.requested_revision.as_str().into());
     ui.set_repository_kind(i32::from(repository.kind == RepoKind::Dataset));
+    ui.set_profile_filter("".into());
     ui.set_filter("".into());
     ui.set_selected_only(false);
     ui.set_details("".into());

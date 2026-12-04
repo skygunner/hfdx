@@ -178,6 +178,7 @@ pub fn apply(ui: &AppWindow, snapshot: &AppSnapshot) {
     } else {
         &[]
     };
+    ui.set_has_profiles(!profiles.is_empty());
     ui.set_profiles(ModelRc::from(Rc::new(VecModel::from(
         profiles
             .iter()

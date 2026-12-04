@@ -56,9 +56,7 @@ pub fn connect(ui: &AppWindow, bridge: &Bridge, files: &Rc<FilesModel>) {
                         &request.repository,
                         std::path::Path::new(ui.get_destination().as_str()),
                     )
-                    .map_err(|_| {
-                        input::message(&ui, hfdx_core::locale::Message::EnterDestination).to_owned()
-                    })?;
+                    .unwrap_or_default();
                     ui.set_destination(path.to_string_lossy().as_ref().into());
                 }
                 Ok(command)
@@ -152,9 +150,10 @@ pub fn connect(ui: &AppWindow, bridge: &Bridge, files: &Rc<FilesModel>) {
                 .and_then(|q| q.conflicts.as_ref().map(|p| p.id))
         });
         let policy = match policy {
-            0 => hfdx_core::task::ConflictPolicy::Overwrite,
-            1 => hfdx_core::task::ConflictPolicy::NewerOnly,
-            2 => hfdx_core::task::ConflictPolicy::Archive,
+            1 => hfdx_core::task::ConflictPolicy::Overwrite,
+            2 => hfdx_core::task::ConflictPolicy::NewerOnly,
+            3 => hfdx_core::task::ConflictPolicy::Archive,
+            0 => hfdx_core::task::ConflictPolicy::Skip,
             _ => return,
         };
         if let Some(plan) = plan
@@ -510,12 +509,10 @@ pub fn destination(ui: &AppWindow, snapshot: &hfdx_core::task::AppSnapshot) {
     if !ui.get_destination().is_empty() {
         return;
     }
-    if let Some(catalog) = &snapshot.selection.catalog {
-        match default_destination(&snapshot.settings, &catalog.source.request.repo_id) {
-            Ok(path) => ui.set_destination(path.to_string_lossy().as_ref().into()),
-            Err(_) => ui
-                .set_error(input::message(ui, hfdx_core::locale::Message::EnterDestination).into()),
-        }
+    if let Some(catalog) = &snapshot.selection.catalog
+        && let Ok(path) = default_destination(&snapshot.settings, &catalog.source.request.repo_id)
+    {
+        ui.set_destination(path.to_string_lossy().as_ref().into());
     }
 }
 

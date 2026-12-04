@@ -520,8 +520,8 @@ msgstr "下載組合（可多選）"
 msgid "Preview final files"
 msgstr "預覽最終檔案"
 
-msgid "The checked files below are the final download list. Shared files count once. MTP and vision files are optional selections."
-msgstr "下方勾選的檔案就是最終下載清單；共用檔案只計算一次。可另外選擇視覺和 MTP 配套檔案。"
+msgid "The checked files are the final download list. Shared files count once. MTP and vision files are optional selections."
+msgstr "勾選的檔案就是最終下載清單；共用檔案只計算一次。可另外選擇視覺和 MTP 配套檔案。"
 
 msgid "Search combinations"
 msgstr "搜尋下載組合"
@@ -789,3 +789,9 @@ msgstr "稍後"
 
 msgid "Update installed. Restart now?"
 msgstr "更新已安裝。是否立即重新啟動？"
+
+msgid "Choose how to handle conflicting files"
+msgstr "請選擇衝突檔案的處理方式"
+
+msgid "Skip conflicting files"
+msgstr "略過衝突檔案，保留本機版本"

@@ -508,6 +508,7 @@ async fn overwrite_ignores_time_but_newer_policy_keeps_newer_local_unverified() 
         (0, ConflictPolicy::Overwrite, 1893456000, true),
         (1, ConflictPolicy::NewerOnly, 1893456000, false),
         (2, ConflictPolicy::NewerOnly, 1577836800, true),
+        (3, ConflictPolicy::Skip, 1577836800, false),
     ] {
         let scope = root.join(format!("case-{n}"));
         std::fs::create_dir(&scope).unwrap();
