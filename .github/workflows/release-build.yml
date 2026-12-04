@@ -9,10 +9,13 @@ jobs:
       matrix:
         include:
           - runner: windows-2022
-            platform: windows
+            platform: windows-x86_64
             suffix: .exe
           - runner: ubuntu-24.04
-            platform: linux
+            platform: linux-x86_64
+            suffix: ''
+          - runner: ubuntu-24.04-arm
+            platform: linux-aarch64
             suffix: ''
     runs-on: ${{ matrix.runner }}
     steps:
@@ -28,9 +31,9 @@ jobs:
           mkdir assets
           for program in hfdx hfdx-gui; do
             ./target/release/"$program"${{ matrix.suffix }} --version
-            cp target/release/"$program"${{ matrix.suffix }} assets/"$program"-${{ matrix.platform }}-x86_64${{ matrix.suffix }}
+            cp target/release/"$program"${{ matrix.suffix }} assets/"$program"-${{ matrix.platform }}${{ matrix.suffix }}
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.platform }}-x86_64
+          name: ${{ matrix.platform }}
           path: assets/
