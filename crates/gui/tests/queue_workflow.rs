@@ -319,7 +319,10 @@ fn gui_adds_second_repository_and_appends_without_resetting_active_download() {
                 );
                 capture(&ui, &output, "conflict-archived");
                 ui.invoke_remove_task(false);
-                assert!(ui.get_remove_confirmation_id().is_empty());
+                assert_eq!(ui.get_remove_confirmation_id(), ui.get_opened_task_id());
+                assert_eq!(queue.tasks.len(), 3);
+                capture(&ui, &output, "delete-confirmation");
+                ui.invoke_remove_task(true);
             }
             21 if queue.tasks.len() == 2 => {
                 assert!(target.join("C/small-complete.bin").is_file());

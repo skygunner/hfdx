@@ -55,7 +55,7 @@ install -m 755 "$package/hfdx" "$package/hfdx-gui" ~/.local/bin/
 1. 打开“设置”，按平台点击获取令牌链接，填写后点击“保存令牌”。Hugging Face 和 ModelScope 凭据分别保存，重启后可以继续使用。[Hugging Face 令牌](https://huggingface.co/settings/tokens) · [ModelScope 令牌](https://modelscope.ai/my/myaccesstoken)
 2. 在“新建下载”粘贴仓库地址，例如 `https://huggingface.co/openai-community/gpt2`。先用一个小文件试下载，例如 `config.json`。ModelScope 使用形如 `https://modelscope.ai/models/组织/模型` 的地址。
 3. 加载文件列表，按名称、通配符或 GGUF 量化组合选择内容。预览最终清单，核对分片、总大小和保存目录，再加入队列。多组选中的共同文件只下载一次。
-4. 到“下载任务”查看进度、暂停或继续。出错时选中任务，打开错误详情；需要诊断时可在设置中打开 Debug 日志。删除已完成的任务立即生效，运行中或出错的任务会要求确认。删除任务会保留磁盘上的模型文件。
+4. 到“下载任务”查看进度、暂停或继续。出错时选中任务，打开错误详情；需要诊断时可在设置中打开 Debug 日志。在桌面版点击“删除任务”后，会弹出对话框供你核对任务。确认后将其移出队列，磁盘上的文件和续传数据会保留。
 
 TUI 用 Tab 切换输入位置，用终端粘贴快捷键输入。F3 加载文件，F4 开始下载，Ctrl+D 查看任务，Ctrl+C 保存退出。每页底部显示当前可用快捷键。
 

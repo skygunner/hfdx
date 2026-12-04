@@ -112,7 +112,7 @@ pub fn connect(ui: &AppWindow, bridge: &Bridge, files: &Rc<FilesModel>) {
         if ui.get_opened_task_id().as_str() != id.as_str() {
             return;
         }
-        if !confirmed && task.record.state != hfdx_core::storage::TaskState::Completed {
+        if !confirmed {
             ui.set_remove_confirmation_id(id.as_str().into());
             return;
         }

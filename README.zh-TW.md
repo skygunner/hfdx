@@ -55,7 +55,7 @@ install -m 755 "$package/hfdx" "$package/hfdx-gui" ~/.local/bin/
 1. 開啟“設定”，按平台點選獲取令牌連結，填寫後點擊“儲存令牌”。Hugging Face 和 ModelScope 憑據分別儲存，重啟後可以繼續使用。[Hugging Face 令牌](https://huggingface.co/settings/tokens) · [ModelScope 令牌](https://modelscope.ai/my/myaccesstoken)
 2. 在“新建下載”貼上倉庫地址，例如 `https://huggingface.co/openai-community/gpt2`。先用一個小檔案試下載，例如 `config.json`。ModelScope 使用形如 `https://modelscope.ai/models/組織/模型` 的地址。
 3. 載入檔案列表，按名稱、萬用字元或 GGUF 量化組合選擇內容。預覽最終清單，核對分片、總大小和儲存目錄，再加入佇列。多組選中的共同檔案只下載一次。
-4. 到“下載任務”檢視進度、暫停或繼續。出錯時選中任務，開啟錯誤詳情；需要診斷時可在設定中開啟 Debug 日誌。刪除已完成的任務立即生效，執行中或出錯的任務會要求確認。刪除任務會保留磁碟上的模型檔案。
+4. 到“下載任務”檢視進度、暫停或繼續。出錯時選中任務，開啟錯誤詳情；需要診斷時可在設定中開啟 Debug 日誌。在桌面版點選「刪除任務」後，會彈出對話框供你核對任務。確認後將其移出佇列，磁碟上的檔案和續傳資料會保留。
 
 TUI 用 Tab 切換輸入位置，用終端貼上快捷鍵輸入。F3 載入檔案，F4 開始下載，Ctrl+D 檢視任務，Ctrl+C 儲存退出。每頁底部顯示當前可用快捷鍵。
 

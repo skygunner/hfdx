@@ -182,7 +182,7 @@ export component AppWindow inherits Window {
     }
 
     workspace := FocusScope {
-        enabled: !root.restart-prompt && !root.conflict-open;
+        enabled: !root.restart-prompt && !root.conflict-open && root.remove-confirmation-id == "";
         key-pressed(event) => {
             if event.text == Key.Escape && (root.panel-open || root.options-open) {
                 root.close-panels();
@@ -398,14 +398,6 @@ export component AppWindow inherits Window {
                     Text { text: @tr("Download task"); font-size: Tokens.heading; height: Tokens.control; vertical-alignment: center; horizontal-stretch: 1; }
                     if root.queue-mode: Button { text: @tr("Delete task"); enabled: root.can-remove-task && root.opened-task-id != "" && root.remove-confirmation-id == ""; clicked => { root.remove-task(false); } }
                     Button { height: Tokens.control; vertical-stretch: 0; text: @tr("Back to download setup"); clicked => { root.tasks-open = false; } }
-                }
-                if root.remove-confirmation-id != "": VerticalBox {
-                    Text { text: @tr("Remove this task from the queue? Its download will stop. Downloaded files and resume data are kept."); wrap: word-wrap; }
-                    HorizontalBox {
-                        alignment: LayoutAlignment.start;
-                        Button { text: @tr("Confirm deletion"); clicked => { root.remove-task(true); } }
-                        Button { text: @tr("Cancel"); clicked => { root.remove-confirmation-id = ""; } }
-                    }
                 }
                 if root.starting: VerticalBox {
                     vertical-stretch: 1;
@@ -728,6 +720,38 @@ export component AppWindow inherits Window {
                     spacing: Tokens.gap;
                     options-close := Button { height: Tokens.control; vertical-stretch: 0; text: @tr("Close"); clicked => { root.options-open = false; } }
                     Button { height: Tokens.control; vertical-stretch: 0; text: @tr("Open settings"); clicked => { root.options-open = false; root.settings-open = true; } }
+                }
+            }
+        }
+    }
+    changed remove-confirmation-id => {
+        if root.remove-confirmation-id != "" { deletion.show(); } else { deletion.close(); }
+    }
+    deletion := PopupWindow {
+        width: root.width;
+        height: root.height;
+        close-policy: no-auto-close;
+        Rectangle {
+            background: #0008;
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: min(560px, parent.width - 32px);
+                height: deletion-content.preferred-height;
+                background: Tokens.surface;
+                border-radius: 8px;
+                deletion-content := VerticalBox {
+                    padding: Tokens.section;
+                    spacing: Tokens.gap;
+                    Text { text: @tr("Delete task"); font-size: Tokens.heading; }
+                    Text { text: root.task-identity; wrap: word-wrap; }
+                    Text { text: root.task-destination; wrap: word-wrap; }
+                    Text { text: @tr("Remove this task from the queue? Its download will stop. Downloaded files and resume data are kept."); wrap: word-wrap; }
+                    HorizontalBox {
+                        alignment: end;
+                        Button { text: @tr("Cancel"); clicked => { root.remove-confirmation-id = ""; } }
+                        Button { text: @tr("Confirm deletion"); clicked => { root.remove-task(true); } }
+                    }
                 }
             }
         }

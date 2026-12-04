@@ -49,7 +49,7 @@ Start `~/.local/bin/hfdx-gui` on the desktop or `~/.local/bin/hfdx` in a termina
 1. In Settings, follow the token link for your platform, enter the token and select **Save tokens**. The two credentials are stored separately and survive restarts. [Hugging Face tokens](https://huggingface.co/settings/tokens) · [ModelScope tokens](https://modelscope.ai/my/myaccesstoken)
 2. Paste a repository URL into **New download**. Try `https://huggingface.co/openai-community/gpt2` and select just `config.json` for a small first download. For ModelScope use a URL of the form `https://modelscope.ai/models/owner/model`.
 3. Load the catalog and select files by name, wildcard or GGUF quantization group. Preview the final paths, total size and destination before queuing. Shared files are counted once.
-4. Open the download task page to see progress, pause or resume. Select a failed task to view error details. You can enable debug logging in Settings. Completed tasks can be removed immediately. Removing a running or failed task asks for confirmation and keeps downloaded files on disk.
+4. Open the download task page to see progress, pause or resume. Select a failed task to view error details. You can enable debug logging in Settings. In the desktop app, **Delete task** opens a confirmation dialog identifying the task. Confirming removes it from the queue and keeps downloaded files and resume data on disk.
 
 In the TUI, Tab moves between fields and your terminal's paste shortcut works in input fields. F3 loads the catalog, F4 starts the download, Ctrl+D opens tasks and Ctrl+C saves and exits. The footer shows shortcuts for the current page.
 
