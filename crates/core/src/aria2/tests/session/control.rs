@@ -12,6 +12,7 @@ fn signal(pid: u32, signal: &str) {
 
 #[tokio::test]
 async fn pause_resume_remove_preserve_control_for_explicit_restart() {
+    let _serial = crate::ENGINE_SERIAL.lock().await;
     let root = tempfile::Builder::new()
         .prefix("engine-control-")
         .tempdir()
@@ -167,10 +168,12 @@ async fn pause_resume_remove_preserve_control_for_explicit_restart() {
 
 #[tokio::test]
 async fn active_shutdown_saves_control_and_retains_native_incomplete_exit_code() {
+    let _serial = crate::ENGINE_SERIAL.lock().await;
     active_shutdown(false).await;
 }
 #[tokio::test]
 async fn active_shutdown_reports_control_file_save_failure() {
+    let _serial = crate::ENGINE_SERIAL.lock().await;
     active_shutdown(true).await;
 }
 async fn active_shutdown(block_save: bool) {
@@ -282,6 +285,7 @@ async fn active_shutdown(block_save: bool) {
 
 #[tokio::test]
 async fn unresponsive_owned_child_is_forced_reaped_with_visible_receipt() {
+    let _serial = crate::ENGINE_SERIAL.lock().await;
     let engine = engine().await;
     let pid = engine.pid();
     let conf = private_path(pid).await;

@@ -8,7 +8,7 @@ mod control;
 mod fixture;
 use crate::repository::*;
 use crate::storage::*;
-use fixture::{Fixture, body_count, hash};
+use fixture::{Fixture, body_count, hash, nonzero_range};
 use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
@@ -72,6 +72,7 @@ async fn stop(engine: Aria2) -> Value {
 }
 #[tokio::test]
 async fn real_transfer_resumes_control_without_redownloading_completed_file() {
+    let _serial = crate::ENGINE_SERIAL.lock().await;
     let root = tempfile::Builder::new()
         .prefix("engine-session-")
         .tempdir()
@@ -187,7 +188,7 @@ async fn real_transfer_resumes_control_without_redownloading_completed_file() {
     assert_eq!(small_before, 1);
     let cursor = before.last().unwrap()["seq"].as_u64().unwrap();
     let mut second = engine().await;
-    let resume_events = fixture.wait_bytes(&large_path, cursor, 16384);
+    let resume_events = fixture.wait_resume_range(&large_path, cursor);
     let (large_gid, _) = tokio::join!(
         async {
             let file = store.prepare(&entries[1], actions[1].action).await.unwrap();
@@ -213,11 +214,7 @@ async fn real_transfer_resumes_control_without_redownloading_completed_file() {
         .filter_map(|e| e["range"].as_str())
         .collect();
     assert!(
-        ranges.iter().any(|r| r
-            .strip_prefix("bytes=")
-            .and_then(|r| r.split('-').next())
-            .and_then(|n| n.parse::<u64>().ok())
-            .is_some_and(|n| n > 0)),
+        ranges.iter().any(|r| nonzero_range(r)),
         "nonzero resume Range"
     );
     let (_, _) = tokio::join!(fixture.unlimit(), async {

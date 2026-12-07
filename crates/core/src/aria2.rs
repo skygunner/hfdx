@@ -187,6 +187,7 @@ mod tests {
     use super::*;
     #[tokio::test]
     async fn aria2_authenticates_and_reaps_real_child() {
+        let _serial = crate::ENGINE_SERIAL.lock().await;
         let receipt = run_aria2_probe(Path::new("aria2c"))
             .await
             .expect("real aria2 probe");

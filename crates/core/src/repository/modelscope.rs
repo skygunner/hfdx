@@ -272,6 +272,7 @@ mod tests {
 
     #[tokio::test]
     async fn modelscope_pins_commit_walks_directories_and_downloads_with_real_aria2() {
+        let _serial = crate::ENGINE_SERIAL.lock().await;
         let fixture = fixture::Fixture::start();
         let (client, request) = client(&fixture);
         let cancel = CancellationToken::new();

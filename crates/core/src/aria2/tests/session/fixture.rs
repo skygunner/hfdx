@@ -116,6 +116,32 @@ impl Fixture {
         .await
         .expect("paused connection termination event");
     }
+    /// Wait for the resumed GET that carries a nonzero byte offset.
+    ///
+    /// aria2 first opens a probe GET without Range, aborts it after one chunk
+    /// and only then issues the segmented Range requests. A progress-byte
+    /// barrier can be satisfied by that probe, so waiting for bytes would let
+    /// the resume assertion run before any Range request exists.
+    pub async fn wait_resume_range(&self, path: &str, after: u64) -> Vec<Value> {
+        timeout(Duration::from_secs(30), async {
+            let mut cursor = after;
+            loop {
+                let events = self.state(cursor, Some(("path", path))).await;
+                if events.iter().any(|e| {
+                    e["kind"] == "start"
+                        && e["method"] == "GET"
+                        && e["range"].as_str().is_some_and(nonzero_range)
+                }) {
+                    return events;
+                }
+                if let Some(seq) = events.last().and_then(|e| e["seq"].as_u64()) {
+                    cursor = seq;
+                }
+            }
+        })
+        .await
+        .expect("resume Range request deadline")
+    }
     pub async fn unlimit(&self) {
         self.client
             .post(format!("{}/__control", self.ready.origin))
@@ -153,6 +179,13 @@ impl Fixture {
         );
         pid
     }
+}
+pub fn nonzero_range(range: &str) -> bool {
+    range
+        .strip_prefix("bytes=")
+        .and_then(|r| r.split('-').next())
+        .and_then(|n| n.parse::<u64>().ok())
+        .is_some_and(|n| n > 0)
 }
 pub fn body_count(events: &[Value], name: &str) -> usize {
     events

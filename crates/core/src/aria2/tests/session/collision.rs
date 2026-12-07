@@ -14,11 +14,13 @@ struct Attempt {
 
 #[tokio::test]
 async fn port_collision_retries_real_engine_and_leaves_unrelated_listener_untouched() {
+    let _serial = crate::ENGINE_SERIAL.lock().await;
     collision(1).await;
 }
 
 #[tokio::test]
 async fn port_collision_exhausts_exactly_three_real_launches_and_reaps_them() {
+    let _serial = crate::ENGINE_SERIAL.lock().await;
     collision(3).await;
 }
 
