@@ -1080,7 +1080,23 @@ impl Worker {
                 LogLevel::Warn,
                 (EventKind::EngineShutdown, LogOutcome::Engine),
             );
-            self.error = Some(error.ui_error());
+            // A reaped engine's exit code reports download outcomes, not shutdown
+            // health. With every result recorded, a shutdown receipt stays a
+            // warning; only genuine stop failures escalate to the session.
+            let reaped = matches!(
+                &error,
+                CoreError::Engine(ui)
+                    if matches!(
+                        ui.detail,
+                        Some(ErrorDetail::Engine {
+                            operation: "shutdown",
+                            reason: EngineFailure::Shutdown,
+                        })
+                    )
+            );
+            if !reaped {
+                self.error = Some(error.ui_error());
+            }
         }
     }
     async fn fill(&mut self) -> Result<(), CoreError> {

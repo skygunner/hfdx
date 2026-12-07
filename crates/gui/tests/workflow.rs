@@ -37,8 +37,32 @@ fn capture(ui: &AppWindow, directory: &Path, name: &str) {
     }
 }
 
+/// Slint's native platform and event loop can only be initialized once per
+/// process, so window-owning tests cannot share one test-binary run. The
+/// parent delegates the case to a fresh child process and returns true, so
+/// the caller must return immediately; the marked child returns false and
+/// runs the body.
+fn isolate_window_test(name: &str) -> bool {
+    const MARKER: &str = "HFDX_GUI_WINDOW_TEST";
+    if std::env::var_os(MARKER).is_some() {
+        return false;
+    }
+    let executable = std::env::current_exe().expect("test executable path");
+    let status = std::process::Command::new(executable)
+        .arg("--exact")
+        .arg(name)
+        .env(MARKER, "1")
+        .status()
+        .expect("spawn isolated window test");
+    assert!(status.success(), "isolated window test failed: {name}");
+    true
+}
+
 #[test]
 fn gui_callbacks_download_real_core_and_join_shutdown() {
+    if isolate_window_test("gui_callbacks_download_real_core_and_join_shutdown") {
+        return;
+    }
     let environment = support::Environment::start(None, false);
     let origin = environment.origin.clone();
     let root = environment.root.clone();
@@ -253,6 +277,9 @@ fn gui_callbacks_download_real_core_and_join_shutdown() {
 #[test]
 #[ignore = "requires public Hugging Face and a native display"]
 fn public_gguf_combinations_preview_exact_union() {
+    if isolate_window_test("public_gguf_combinations_preview_exact_union") {
+        return;
+    }
     let root = tempfile::tempdir().unwrap();
     let evidence = std::env::var_os("HFDX_GUI_EVIDENCE")
         .map(std::path::PathBuf::from)
@@ -433,6 +460,9 @@ fn public_gguf_combinations_preview_exact_union() {
 
 #[test]
 fn clean_shutdown_with_service_warning_succeeds() {
+    if isolate_window_test("clean_shutdown_with_service_warning_succeeds") {
+        return;
+    }
     let root = tempfile::tempdir().unwrap();
     let ui = AppWindow::new().expect("native window");
     let (bridge, worker) = bridge::Bridge::start_with_platform(
@@ -460,6 +490,11 @@ fn clean_shutdown_with_service_warning_succeeds() {
 
 #[test]
 fn taller_window_exposes_more_combinations_and_files_below_the_same_headers() {
+    if isolate_window_test(
+        "taller_window_exposes_more_combinations_and_files_below_the_same_headers",
+    ) {
+        return;
+    }
     use slint::platform::{PointerEventButton, WindowEvent};
 
     let ui = AppWindow::new().unwrap();
