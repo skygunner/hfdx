@@ -7,7 +7,7 @@ Project-owned code is available under PolyForm Noncommercial 1.0.0. Commercial u
 Slint 1.18.1 is used under LicenseRef-Slint-Royalty-free-2.0, not under
 an assertion that MIT covers Slint. The full cached upstream terms appear below.
 Source: https://github.com/slint-ui/slint/blob/v1.18.1/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md
-The current GUI reaches AboutSlint through the top-level About button, which
+The current GUI reaches AboutSlint through the top-level Help button, which
 opens the Help panel containing the widget. Distribution must keep the widget in an
 About screen/dialog accessible from the top-level menu (or splash in its
 absence), OR display the specified Slint attribution badge on an easily found
@@ -847,7 +847,7 @@ Notice LICENSE-APACHE: [text a60eea8175145316](#text-a60eea8175145316)
 
 Notice LICENSE-MIT: [text 2a6a0b5c3b55df37](#text-2a6a0b5c3b55df37)
 
-### form_urlencoded 1.2.2
+### form_urlencoded 1.2.3
 
 Declared: MIT OR Apache-2.0. Upstream: https://github.com/servo/rust-url
 
@@ -2875,7 +2875,7 @@ Declared: ISC. Upstream: https://github.com/briansmith/untrusted
 
 Notice LICENSE.txt: [text 7abd9b6960dcf7d4](#text-7abd9b6960dcf7d4)
 
-### url 2.5.8
+### url 2.5.9
 
 Declared: MIT OR Apache-2.0. Upstream: https://github.com/servo/rust-url
 
