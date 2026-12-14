@@ -341,7 +341,9 @@ fn status_scrolls_and_help_is_localized() {
         let area = terminal.backend().buffer();
         let footer = area
             .content()
-            .chunks_exact(80)
+            .as_chunks::<80>()
+            .0
+            .iter()
             .skip(24 - usize::from(DRAFT_SHORTCUT_HEIGHT));
         for (row, line) in footer.zip(expected.lines()) {
             let visible: String = row.iter().map(|cell| cell.symbol()).collect();

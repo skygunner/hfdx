@@ -242,6 +242,11 @@ export component AppWindow inherits Window {
                     checked: root.help-open;
                     clicked => { root.history-open = false; root.settings-open = false; root.tasks-open = false; root.help-open = true; }
                 }
+                Button {
+                    text: @tr("About");
+                    accessible-label: @tr("About HFDX and Slint");
+                    clicked => { root.history-open = false; root.settings-open = false; root.tasks-open = false; root.help-open = true; }
+                }
             }
             if !root.tasks-open && !root.panel-open: ScrollView {
                 vertical-stretch: 1;

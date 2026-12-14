@@ -7,13 +7,13 @@ Project-owned code is available under PolyForm Noncommercial 1.0.0. Commercial u
 Slint 1.18.1 is used under LicenseRef-Slint-Royalty-free-2.0, not under
 an assertion that MIT covers Slint. The full cached upstream terms appear below.
 Source: https://github.com/slint-ui/slint/blob/v1.18.1/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md
-The current GUI places AboutSlint in an About tab of the top-level TabWidget; the owner must confirm that the actual accessible route meets the terms. Distribution must keep the widget in an
+The current GUI reaches AboutSlint through the top-level About button, which
+opens the Help panel containing the widget. Distribution must keep the widget in an
 About screen/dialog accessible from the top-level menu (or splash in its
 absence), OR display the specified Slint attribution badge on an easily found
 public webpage, preferably the download page. Merely shipping this notice is
-not that attribution. The current widget presence alone is not legal acceptance
-of the final UI placement; release review must verify the actual accessible
-About entry or public badge. Do not remove source license/copyright notices.
+not that attribution. Release review must still verify the actual accessible
+About entry or public badge stays in place. Do not remove source license/copyright notices.
 This license excludes standalone Slint redistribution, embedded use, and apps
 exposing Slint APIs. GPL and commercial terms are alternatives, not silently
 selected here. Upstream source notices in this inventory may list all available

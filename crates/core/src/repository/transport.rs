@@ -124,7 +124,8 @@ impl RepositoryClient {
 fn retry_delay(headers: &HeaderMap, attempt: u32) -> Duration {
     if let Some(value) = headers.get(RETRY_AFTER).and_then(|h| h.to_str().ok()) {
         if let Ok(seconds) = value.parse::<u64>() {
-            return Duration::from_secs(seconds);
+            // A hostile or broken server must not stall the queue for hours.
+            return Duration::from_secs(seconds.min(60));
         }
         if let Ok(date) = httpdate::parse_http_date(value) {
             return date
@@ -203,5 +204,7 @@ mod tests {
         assert_eq!(retry_delay(&headers, 0), Duration::ZERO);
         headers.insert(RETRY_AFTER, "invalid".parse().unwrap());
         assert_eq!(retry_delay(&headers, 2), Duration::from_secs(1));
+        headers.insert(RETRY_AFTER, "999999999".parse().unwrap());
+        assert_eq!(retry_delay(&headers, 0), Duration::from_secs(60));
     }
 }
