@@ -1,6 +1,6 @@
 import { AboutSlint, RadioGroup, Button, ComboBox, ListView, HorizontalBox, LineEdit, ScrollView, SpinBox, VerticalBox, CheckBox, ProgressIndicator, TextEdit, Palette } from "std-widgets.slint";
-import { Tokens } from "tokens.slint";
-import { HelpButton, HelpField } from "icons.slint";
+import { Tokens, Panel, Step } from "tokens.slint";
+import { HelpButton, HelpField, NavTab } from "icons.slint";
 import { FileRow, FilesPane, DestinationPane } from "files.slint";
 import { SettingsPane } from "settings.slint";
 export { FileRow }
@@ -39,6 +39,8 @@ export component AppWindow inherits Window {
     in-out property <bool> starting;
     in-out property <bool> pausing;
     in property <bool> queue-mode;
+    in property <bool> queue-empty;
+    private property <bool> show-empty-queue: queue-mode && queue-empty && !starting && !queue-preparing && error == "";
     in-out property <int> queue-control-wait;
     in property <bool> queue-preparing;
     in property <bool> queue-cancellable;
@@ -191,17 +193,22 @@ export component AppWindow inherits Window {
             return reject;
         }
 
-        VerticalBox {
+        VerticalLayout {
             spacing: Tokens.gap;
             padding: Tokens.section;
             HorizontalLayout {
                 spacing: Tokens.gap;
-                alignment: center;
-                if root.can-update && !root.settings-open: Button {
-                    text: @tr("Update"); clicked => { root.close-panels(); root.settings-open = true; }
+                padding-left: 4px;
+                Rectangle {
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 10px;
+                    background: #1975dd;
+                    Image { source: @image-url("icons/download.svg"); colorize: white; width: 25px; height: 25px; }
                 }
-                Text { text: "HFDX"; font-size: Tokens.heading; vertical-alignment: center; }
-                HelpButton {
+                Text { text: "HFDX"; font-size: 21px; font-weight: 800; vertical-alignment: center; }
+                Rectangle { width: 12px; }
+                NavTab {
                     icon: @image-url("icons/list.svg");
                     label: @tr("New download");
                     help: @tr("Return to download setup. The current task and draft are kept.");
@@ -211,8 +218,7 @@ export component AppWindow inherits Window {
                         root.tasks-open = false;
                     }
                 }
-                Rectangle { horizontal-stretch: 1; }
-                HelpButton {
+                NavTab {
                     icon: @image-url("icons/download.svg");
                     label: @tr("Downloads");
                     help: @tr("Show every task file, progress, verification and errors.");
@@ -221,116 +227,120 @@ export component AppWindow inherits Window {
                     clicked => { root.close-panels(); root.tasks-open = true; }
                 }
 
-                HelpButton {
+                NavTab {
                     icon: @image-url("icons/history.svg");
                     label: @tr("History");
                     help: @tr("View and open an earlier task. Opening keeps it paused and does not start a download.");
                     checked: root.history-open;
                     clicked => { root.settings-open = false; root.help-open = false; root.tasks-open = false; root.history-open = true; }
                 }
-                HelpButton {
+                Rectangle { horizontal-stretch: 1; }
+                if root.can-update && !root.settings-open: Button {
+                    text: @tr("Update"); clicked => { root.close-panels(); root.settings-open = true; }
+                }
+                NavTab {
                     icon: @image-url("icons/settings.svg");
                     label: @tr("Settings");
                     help: @tr("Change language, theme, and defaults for later tasks, plus notifications and logs.");
                     checked: root.settings-open;
                     clicked => { root.history-open = false; root.help-open = false; root.tasks-open = false; root.settings-open = true; }
                 }
-                HelpButton {
+                NavTab {
                     icon: @image-url("icons/help.svg");
                     label: @tr("Help");
                     help: @tr("Open usage notes, the log directory, and About Slint.");
                     checked: root.help-open;
                     clicked => { root.history-open = false; root.settings-open = false; root.tasks-open = false; root.help-open = true; }
                 }
-                Button {
-                    text: @tr("About");
-                    accessible-label: @tr("About HFDX and Slint");
-                    clicked => { root.history-open = false; root.settings-open = false; root.tasks-open = false; root.help-open = true; }
-                }
             }
             if !root.tasks-open && !root.panel-open: ScrollView {
                 vertical-stretch: 1;
-                VerticalBox {
+                VerticalLayout {
                     spacing: Tokens.gap;
-                    if root.queue-preparing: Text { text: root.queue-preparation; wrap: word-wrap; }
-                    if root.queue-cancellable && !root.conflict-open: HelpButton { label: @tr("Cancel submission"); help: @tr("Keep the draft and leave existing tasks and files unchanged."); clicked => { root.cancel-submission(); } }
-                    Text { text: @tr("1 Choose a repository"); font-size: Tokens.heading; }
-                    HorizontalLayout {
-                        spacing: Tokens.gap;
-                        Rectangle {
-                            width: 155px;
-                            horizontal-stretch: 0;
-                            height: Tokens.control;
-                            kind := ComboBox {
-                                width: 100%;
-                                model: [@tr("Model repository"), @tr("Dataset repository")];
-                                current-index <=> root.repository-kind;
-                                enabled: root.editable;
-                                accessible-label: @tr("Repository kind");
-                                accessible-description: root.kind-help;
+                    Panel {
+                        vertical-stretch: 0;
+                        if root.queue-preparing: Text { text: root.queue-preparation; wrap: word-wrap; }
+                        if root.queue-cancellable && !root.conflict-open: HelpButton { label: @tr("Cancel submission"); help: @tr("Keep the draft and leave existing tasks and files unchanged."); clicked => { root.cancel-submission(); } }
+                        HorizontalLayout {
+                            spacing: Tokens.gap;
+                            Step { number: "1"; title: @tr("Choose a repository"); active: !root.ready; }
+                            if root.catalog-summary != "": Text { text: root.catalog-summary; color: Tokens.muted; overflow: elide; vertical-alignment: center; }
+                        }
+                        HorizontalLayout {
+                            spacing: Tokens.gap;
+                            Rectangle {
+                                width: 155px;
+                                horizontal-stretch: 0;
+                                height: Tokens.control;
+                                kind := ComboBox {
+                                    width: 100%;
+                                    model: [@tr("Model repository"), @tr("Dataset repository")];
+                                    current-index <=> root.repository-kind;
+                                    enabled: root.editable;
+                                    accessible-label: @tr("Repository kind");
+                                    accessible-description: root.kind-help;
+                                }
+                                HelpField { help: root.kind-help; }
                             }
-                            HelpField { help: root.kind-help; }
-                        }
-                        Rectangle {
-                            horizontal-stretch: 1;
-                            height: Tokens.control;
-                            repository-input := LineEdit {
-                                width: 100%;
-                                height: 100%;
-                                text <=> root.repository;
-                                enabled: root.editable;
-                                accessible-label: @tr("Repository");
-                                accessible-description: root.repository-help;
-                                placeholder-text: @tr("Paste a Hugging Face / ModelScope.ai link, or author/name");
-                                accepted => { if root.editable { root.load(); } }
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                height: Tokens.control;
+                                repository-input := LineEdit {
+                                    width: 100%;
+                                    height: 100%;
+                                    text <=> root.repository;
+                                    enabled: root.editable;
+                                    accessible-label: @tr("Repository");
+                                    accessible-description: root.repository-help;
+                                    placeholder-text: @tr("Paste a Hugging Face / ModelScope.ai link, or author/name");
+                                    accepted => { if root.editable { root.load(); } }
+                                }
+                                HelpField { help: root.repository-help; editing: repository-input.has-focus; }
                             }
-                            HelpField { help: root.repository-help; editing: repository-input.has-focus; }
+                            HelpButton {
+                                label: "?";
+                                help: root.repository-help;
+                                clicked => { root.tasks-open = false; root.help-open = true; }
+                            }
+                            HelpButton {
+                                icon: @image-url("icons/list.svg");
+                                label: root.ready ? @tr("Refresh list") : @tr("View files");
+                                help: @tr("Read file names and sizes. It does not download the model; checking files is available after the list loads.");
+                                primary: !root.can-start;
+                                enabled: root.editable && !root.loading;
+                                clicked => { root.load(); }
+                            }
+                            if root.loading: HelpButton {
+                                label: @tr("Cancel");
+                                help: @tr("Stop reading the file list. Closing the window also stops the current work and saves it.");
+                                enabled: true;
+                                clicked => { root.cancel-load(); }
+                            }
                         }
-                        HelpButton {
-                            label: "?";
-                            help: root.repository-help;
-                            clicked => { root.tasks-open = false; root.help-open = true; }
-                        }
-                        HelpButton {
-                            icon: @image-url("icons/list.svg");
-                            label: root.ready ? @tr("Refresh list") : @tr("View files");
-                            help: @tr("Read file names and sizes. It does not download the model; checking files is available after the list loads.");
-                            primary: !root.can-start;
-                            enabled: root.editable && !root.loading;
-                            clicked => { root.load(); }
-                        }
-                        if root.loading: HelpButton {
-                            label: @tr("Cancel");
-                            help: @tr("Stop reading the file list. Closing the window also stops the current work and saves it.");
-                            enabled: true;
-                            clicked => { root.cancel-load(); }
-                        }
+                        if root.loading: ProgressIndicator { indeterminate: true; }
                         if root.loading && !root.editable: Text {
                             text: @tr("The repository stays locked while the file list is read. Cancel stops the read.");
                             wrap: word-wrap;
-                            vertical-alignment: center;
+                        }
+                        if root.token-notice != "": HorizontalLayout {
+                            Text { text: root.token-notice; color: Tokens.muted; vertical-alignment: center; wrap: word-wrap; horizontal-stretch: 1; }
+                            Button { text: @tr("Set up tokens"); clicked => { root.settings-open = true; } }
+                        }
+                        if root.error != "": HorizontalLayout {
+                            spacing: Tokens.gap;
+                            Text { text: root.error; color: Tokens.status-color(5); wrap: word-wrap; horizontal-stretch: 1; accessible-label: root.error; }
+                            Button { height: Tokens.control; vertical-stretch: 0; text: @tr("Open settings"); clicked => { root.settings-open = true; } }
                         }
                     }
-                    if root.token-notice != "": HorizontalBox {
-                        Text { text: root.token-notice; wrap: word-wrap; horizontal-stretch: 1; }
-                        Button { text: @tr("Set up tokens"); clicked => { root.settings-open = true; } }
-                    }
-                    if root.catalog-summary != "": Text { text: root.catalog-summary; wrap: word-wrap; }
-                    if root.error != "": HorizontalLayout {
-                        spacing: Tokens.gap;
-                        Text { text: root.error; wrap: word-wrap; horizontal-stretch: 1; accessible-label: root.error; }
-                        Button { height: Tokens.control; vertical-stretch: 0; text: @tr("Open settings"); clicked => { root.settings-open = true; } }
-                    }
                     HorizontalLayout {
-                        spacing: Tokens.section;
+                        spacing: Tokens.gap;
                         vertical-stretch: 1;
-                        if root.has-profiles: VerticalBox {
+                        if root.has-profiles: Panel {
                             width: min(300px, root.width * 0.30);
-                            spacing: Tokens.gap;
-                            Text { text: "2 " + @tr("Download combinations (multiple selection)"); font-size: Tokens.heading; wrap: word-wrap; }
+                            Step { number: "2"; title: @tr("Download combinations (multiple selection)"); active: root.selected-count == 0; }
                             LineEdit { height: Tokens.control; text <=> root.profile-filter; placeholder-text: @tr("Search combinations"); edited => { root.refresh(); } }
                             ListView {
-                                min-height: 160px;
+                                min-height: 96px;
                                 vertical-stretch: 1;
                                 for item in root.profiles: HorizontalLayout {
                                     spacing: Tokens.small;
@@ -358,50 +368,54 @@ export component AppWindow inherits Window {
                                 }
                             }
                         }
-                        VerticalBox {
+                        Panel {
                             horizontal-stretch: 1;
-                            Text { text: root.has-profiles ? @tr("File") : @tr("2 Choose files"); font-size: Tokens.heading; }
-                            files := FilesPane {
+                            if !root.has-profiles: Step { number: "2"; title: @tr("Choose files"); active: root.ready && root.selected-count == 0; }
+                            if root.has-profiles: Text { text: @tr("File"); font-size: Tokens.heading; font-weight: 600; }
+                            if !root.ready && root.rows.length == 0: VerticalLayout {
+                                alignment: center;
+                                spacing: 12px;
+                                vertical-stretch: 1;
+                                Image { source: @image-url("icons/catalog.svg"); height: root.height < 680px ? 68px : 110px; image-fit: contain; }
+                                Text {
+                                    text: root.loading ? root.catalog-status : @tr("View the repository files, then check the ones to download.");
+                                    horizontal-alignment: center;
+                                    color: Tokens.muted;
+                                    wrap: word-wrap;
+                                }
+                            }
+                            if root.ready || root.rows.length > 0: FilesPane {
                                 vertical-stretch: 1;
                                 filter <=> root.filter;
                                 selected-only <=> root.selected-only;
-                                destination <=> root.destination;
                                 details <=> root.details;
                                 rows: root.rows;
-                                summary: root.summary;
                                 catalog-status: root.catalog-status;
-                                options-summary: root.current-options;
-                                start-reason: root.start-reason;
                                 matching-count: root.matching-count;
                                 selected-count: root.selected-count;
                                 hidden-count: root.hidden-count;
                                 header-state: root.header-state;
                                 ready: root.ready;
                                 loading: root.loading;
-                                can-start: root.can-start;
                                 enabled: root.editable;
                                 filter-edited(value) => { root.filter-edited(value); }
                                 selected-only-edited(value) => { root.selected-only-edited(value); }
                                 selection-action(value) => { root.selection-action(value); }
                                 toggle(index, checked) => { root.toggle(index, checked); }
                                 inspect(index) => { root.inspect(index); }
-                                start => { root.start(); }
-                                browse => { root.browse(); }
-                                choose-recent => { root.history-open = true; root.settings-open = false; }
-                                open-options => { root.options-open = !root.options-open; }
                             }
                         }
                     }
 
                 }
             }
-            if root.tasks-open && !root.panel-open: VerticalBox {
+            if root.tasks-open && !root.panel-open: Panel {
                 vertical-stretch: 1;
                 HorizontalBox {
                     height: Tokens.control;
                     vertical-stretch: 0;
-                    Text { text: @tr("Download task"); font-size: Tokens.heading; height: Tokens.control; vertical-alignment: center; horizontal-stretch: 1; }
-                    if root.queue-mode: Button { text: @tr("Delete task"); enabled: root.can-remove-task && root.opened-task-id != "" && root.remove-confirmation-id == ""; clicked => { root.remove-task(false); } }
+                    Text { text: @tr("Download task"); font-size: Tokens.heading; font-weight: 600; height: Tokens.control; vertical-alignment: center; horizontal-stretch: 1; }
+                    if root.queue-mode && !root.queue-empty: Button { text: @tr("Delete task"); enabled: root.can-remove-task && root.opened-task-id != "" && root.remove-confirmation-id == ""; clicked => { root.remove-task(false); } }
                     Button { height: Tokens.control; vertical-stretch: 0; text: @tr("Back to download setup"); clicked => { root.tasks-open = false; } }
                 }
                 if root.starting: VerticalBox {
@@ -412,16 +426,29 @@ export component AppWindow inherits Window {
                     Text { text: @tr("Please wait. You can switch pages while the task is prepared."); wrap: word-wrap; }
                     if root.queue-cancellable && !root.conflict-open: HelpButton { label: @tr("Cancel submission"); help: @tr("Keep the draft and leave existing tasks and files unchanged."); clicked => { root.cancel-submission(); } }
                 }
-                if root.queue-mode: HorizontalBox {
+                if root.show-empty-queue: VerticalLayout {
+                    vertical-stretch: 1;
+                    alignment: center;
+                    spacing: Tokens.section;
+                    Image { source: @image-url("icons/catalog.svg"); height: 110px; image-fit: contain; }
+                    Text { text: @tr("No task open. Choose files or open a recent task."); horizontal-alignment: center; color: Tokens.muted; }
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: Tokens.gap;
+                        Button { text: @tr("New download"); primary: true; clicked => { root.tasks-open = false; } }
+                        Button { text: @tr("History"); clicked => { root.tasks-open = false; root.history-open = true; } }
+                    }
+                }
+                if root.queue-mode && !root.show-empty-queue: HorizontalBox {
                     Text { text: root.queue-summary; horizontal-stretch: 1; wrap: word-wrap; }
                     HelpButton { label: root.queue-control-wait == 1 ? @tr("Pausing all…") : @tr("Pause all"); enabled: root.queue-control-wait == 0; help: @tr("Pause all downloads and verification, keeping progress."); clicked => { root.pause-all(); } }
                     HelpButton { label: root.queue-control-wait == 2 ? @tr("Continuing queue…") : @tr("Continue queue"); enabled: root.queue-control-wait == 0; help: @tr("Explicitly resume paused items in the queue."); clicked => { root.resume-all(); } }
                     HelpButton { label: @tr("Add files to this version"); help: @tr("Prepare more files from this item's fixed commit and destination."); enabled: root.opened-task-id != ""; clicked => { root.append-current(); } }
                 }
                 if root.queue-mode && root.queue-note != "": Text {text:root.queue-note;wrap:word-wrap;}
-                if !root.starting: VerticalBox {
+                if !root.starting && !root.show-empty-queue: VerticalBox {
                     vertical-stretch: 1;
-                Text { text: root.task-identity; overflow: elide; }
+                Text { text: root.task-identity; font-weight: 600; overflow: elide; }
                 if !root.queue-mode: Text { text: root.task-destination; overflow: elide; }
                 Text { text: root.pausing ? @tr("Pausing…") : root.status; color: Tokens.status-color(root.pausing ? 0 : root.task-tone); wrap: word-wrap; }
                 if root.error != "": Text { text: root.error; color: Tokens.status-color(5); wrap: word-wrap; }
@@ -478,18 +505,20 @@ export component AppWindow inherits Window {
                 }
                 if !root.queue-mode: Text { text: root.task-counts; wrap: word-wrap; }
                 HorizontalLayout {
-                    Text { text: @tr("File"); horizontal-stretch: 1; }
-                    Text { text: @tr("Status"); width: 100px; }
-                    Text { text: @tr("Progress / speed"); width: root.task-progress-width; }
-                    Text { text: @tr("Verification"); width: 105px; }
+                    spacing: Tokens.gap;
+                    Text { text: @tr("File"); color: Tokens.muted; font-weight: 600; horizontal-stretch: 1; }
+                    Text { text: @tr("Status"); color: Tokens.muted; font-weight: 600; width: 100px; }
+                    Text { text: @tr("Progress / speed"); color: Tokens.muted; font-weight: 600; width: root.task-progress-width; }
+                    Text { text: @tr("Verification"); color: Tokens.muted; font-weight: 600; width: 105px; }
                 }
                 if !root.queue-mode: ListView {
                     vertical-stretch: 1;
                     min-height: 80px;
                     for row in root.task-rows: Rectangle {
                         height: 44px;
-                        background: root.task-file-index == row.index ? #4488cc33 : transparent;
+                        background: root.task-file-index == row.index ? Tokens.tint : transparent;
                         HorizontalLayout {
+                            spacing: Tokens.gap;
                             Text { text: row.path; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
                             Text { text: row.status; color: Tokens.status-color(row.status-tone); width: 100px; vertical-alignment: center; overflow: elide; }
                             Text { text: row.acquired + " / " + row.size + "\n" + row.speed; width: root.task-progress-width; vertical-alignment: center; }
@@ -500,11 +529,19 @@ export component AppWindow inherits Window {
                         accessible-label: row.path + " " + row.status + " " + row.error;
                     }
                 }
+                if root.queue-mode && !root.queue-empty && root.queue-rows.length == 0: HorizontalLayout {
+                    spacing: Tokens.gap;
+                    Text { text: @tr("No files match this filter."); color: Tokens.muted; vertical-alignment: center; }
+                    Button {
+                        text: @tr("Clear filter");
+                        clicked => { root.task-filter = ""; root.task-status-filter = 0; root.refresh(); }
+                    }
+                }
                 if root.queue-mode: ListView {
                     vertical-stretch: 1;
                     min-height: 120px;
                     for row in root.queue-rows: queue-row := FocusScope {
-                        height: row.kind == 0 ? 26px : 30px;
+                        height: row.kind == 0 ? 30px : 36px;
                         accessible-role: button;
                         accessible-label: row.label;
                         accessible-description: row.status + " " + row.progress + " " + row.verification;
@@ -518,7 +555,7 @@ export component AppWindow inherits Window {
                         }
                         Rectangle {
                             width: 100%; height: 100%;
-                            background: row-touch.has-hover || queue-row.has-focus ? #80808020 : transparent;
+                            background: row-touch.has-hover || queue-row.has-focus ? Tokens.tint : row.kind == 0 ? transparent : Tokens.subtle;
                             border-width: queue-row.has-focus ? 1px : 0px;
                             border-color: Tokens.ink;
                             HorizontalLayout {
@@ -534,15 +571,14 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
-                if root.queue-mode: TextEdit { text: root.queue-details; read-only: true; height: 48px; accessible-label: @tr("Queue file details"); }
+                if root.queue-mode && root.queue-details != "" && root.queue-rows.length > 0: TextEdit { text: root.queue-details; read-only: true; height: 48px; accessible-label: @tr("Queue file details"); }
                 if !root.queue-mode: TextEdit { text: root.task-file-details == "" ? @tr("Select a file to view its full path and error.") : root.task-file-details; read-only: true; height: 48px; accessible-label: @tr("Selected file details"); }                }
 
             }
-            if root.panel-open: VerticalBox {
+            if root.panel-open: Panel {
                 vertical-stretch: 1;
-                Text { text: root.history-open ? @tr("History") : root.settings-open ? @tr("Settings") : @tr("Help"); font-size: Tokens.heading; }
+                Text { text: root.history-open ? @tr("History") : root.settings-open ? @tr("Settings") : @tr("Help"); font-size: Tokens.heading; font-weight: 600; }
 
-                padding: Tokens.gap;
                 if root.help-open: ScrollView {
                     vertical-stretch: 1;
                     VerticalBox {
@@ -569,7 +605,7 @@ export component AppWindow inherits Window {
                         }
                         Text { text: @tr("Use the tabs to switch between download setup, tasks, history, settings and help. Draft selections and the current task are kept."); wrap: word-wrap; }
                         Text { text: @tr("Completed files are verified as slots become available. Downloads and verification share one concurrency limit."); wrap: word-wrap; }
-                        Text { text: @tr("HFDX version and build"); font-size: Tokens.heading; }
+                        Text { text: @tr("HFDX version and build"); font-size: Tokens.heading; font-weight: 600; }
                         TextEdit { text: root.build-info; read-only: true; height: 88px; vertical-stretch: 0; accessible-label: @tr("HFDX version and build"); }
                         AboutSlint { width: 280px; height: 112px; }
                     }
@@ -612,8 +648,8 @@ export component AppWindow inherits Window {
                 }
                 if root.history-open: VerticalBox {
                     vertical-stretch: 1;
-                    Text { text: @tr("Recent destinations"); }
-                    ComboBox {
+                    if root.directories.length > 0: Text { text: @tr("Recent destinations"); font-weight: 600; }
+                    if root.directories.length > 0: ComboBox {
                         model: root.directories;
                         enabled: root.editable;
                         selected(value) => { root.choose-directory(self.current-index); root.history-open = false; }
@@ -621,21 +657,24 @@ export component AppWindow inherits Window {
                         accessible-description: @tr("Choose a destination used before.");
                     }
                     Text { text: @tr("Task record path (.hfdx/task.json)"); }
-                    LineEdit { height: Tokens.control; vertical-stretch: 0; text <=> root.task-file; accessible-label: @tr("Task record path"); }
-                    HelpButton {
-                        label: @tr("Open paused");
-                        help: @tr("Open the saved task paused. It does not resume automatically.");
-                        enabled: root.editable;
-                        clicked => { root.open-task(root.task-file); }
+                    HorizontalLayout {
+                        spacing: Tokens.gap;
+                        LineEdit { height: Tokens.control; horizontal-stretch: 1; text <=> root.task-file; accessible-label: @tr("Task record path"); }
+                        HelpButton {
+                            label: @tr("Open paused");
+                            help: @tr("Open the saved task paused. It does not resume automatically.");
+                            enabled: root.editable && root.task-file != "";
+                            clicked => { root.open-task(root.task-file); }
+                        }
                     }
                     ScrollView {
                         vertical-stretch: 1;
                         VerticalBox {
                             alignment: LayoutAlignment.start;
-                            for item in root.recent: VerticalBox {
+                            for item in root.recent: Panel {
                                 vertical-stretch: 0;
                                 Text { text: item.path; wrap: word-wrap; }
-                                Text { text: item.status; wrap: word-wrap; }
+                                Text { text: item.status; color: Tokens.muted; wrap: word-wrap; }
                                 HorizontalLayout {
                                     height: Tokens.control;
                                     vertical-stretch: 0;
@@ -656,6 +695,7 @@ export component AppWindow inherits Window {
                 HorizontalBox { alignment: LayoutAlignment.start; Button { height: Tokens.control; vertical-stretch: 0; text: @tr("Back to download setup"); horizontal-stretch: 0; clicked => { root.close-panels(); root.tasks-open = false; } } }
             }
             if !root.tasks-open && !root.panel-open: DestinationPane {
+                active: root.selected-count > 0;
                 destination <=> root.destination;
                 can-start: root.can-start;
                 enqueue: root.queue-mode;
@@ -676,7 +716,9 @@ export component AppWindow inherits Window {
         background: #00000066;
         TouchArea { clicked => { } }
         Rectangle {
-            background: Tokens.surface;
+            background: Tokens.panel;
+            border-color: Tokens.line;
+            border-radius: 12px;
             border-width: 1px;
             y: parent.height - self.height - Tokens.section;
             x: Tokens.section;
@@ -748,7 +790,7 @@ export component AppWindow inherits Window {
                 deletion-content := VerticalBox {
                     padding: Tokens.section;
                     spacing: Tokens.gap;
-                    Text { text: @tr("Delete task"); font-size: Tokens.heading; }
+                    Text { text: @tr("Delete task"); font-size: Tokens.heading; font-weight: 600; }
                     Text { text: root.task-identity; wrap: word-wrap; }
                     Text { text: root.task-destination; wrap: word-wrap; }
                     Text { text: @tr("Remove this task from the queue? Its download will stop. Downloaded files and resume data are kept."); wrap: word-wrap; }
@@ -781,7 +823,7 @@ export component AppWindow inherits Window {
                 VerticalBox {
                     padding: Tokens.section;
                     spacing: Tokens.gap;
-                    Text { text: @tr("Existing files have different content"); font-size: Tokens.heading; }
+                    Text { text: @tr("Existing files have different content"); font-size: Tokens.heading; font-weight: 600; }
                     Text { text: root.conflict-summary; wrap: word-wrap; }
                     Text { text: @tr("Only these conflicting files need a decision. Other versions in this folder stay unchanged."); wrap: word-wrap; }
                     ListView {

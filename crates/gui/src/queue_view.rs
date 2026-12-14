@@ -331,6 +331,7 @@ pub(crate) fn apply(ui: &AppWindow, snapshot: &AppSnapshot) {
         return;
     };
     ui.set_queue_mode(true);
+    ui.set_queue_empty(queue.tasks.is_empty());
     let language = crate::input::language(ui);
     let text = |en, hans, hant| localized(language, en, hans, hant);
     let append = snapshot.selection.catalog.as_ref().and_then(|catalog| {

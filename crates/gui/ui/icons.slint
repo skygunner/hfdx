@@ -28,7 +28,7 @@ export component HelpButton inherits Rectangle {
         accessible-label: root.label;
         accessible-description: root.help;
         clicked => { root.clicked(); }
-        Tooltip { text: @markdown("{root.help}"); }
+        Tooltip { text: @markdown("\{root.help}"); }
     }
 
 }
@@ -40,6 +40,60 @@ export component HelpField inherits Rectangle {
     width: 100%; height: 100%;
     if !root.editing: Rectangle {
         width: 100%; height: 100%;
-        Tooltip { text: @markdown("{root.help}"); }
+        Tooltip { text: @markdown("\{root.help}"); }
+    }
+}
+
+export component NavTab inherits FocusScope {
+    in property <image> icon;
+    in property <string> label;
+    in property <string> help;
+    in property <bool> checked;
+    callback clicked;
+    horizontal-stretch: 0;
+    height: 36px;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-description: root.help;
+    accessible-checked: root.checked;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    key-pressed(event) => {
+        if event.text == Key.Space || event.text == Key.Return {
+            root.clicked();
+            return accept;
+        }
+        return reject;
+    }
+    Rectangle {
+        border-radius: 8px;
+        border-width: root.has-focus ? 1px : 0px;
+        border-color: Tokens.accent;
+        background: root.checked ? Tokens.tint : touch.has-hover ? Tokens.subtle : transparent;
+        opacity: root.enabled ? 1 : 0.45;
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            spacing: 6px;
+            Image {
+                y: (parent.height - self.height) / 2;
+                width: 18px;
+                height: 18px;
+                source: root.icon;
+                colorize: caption.color;
+            }
+            caption := Text {
+                text: root.label;
+                color: root.checked ? Tokens.accent : Tokens.muted;
+                font-weight: root.checked ? 700 : 500;
+                vertical-alignment: center;
+            }
+        }
+        touch := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: pointer;
+            clicked => { root.clicked(); }
+        }
+        Tooltip { text: @markdown("\{root.help}"); }
     }
 }

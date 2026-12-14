@@ -95,8 +95,7 @@ fn gui_callbacks_download_real_core_and_join_shutdown() {
     let directory = evidence.clone();
     ui.on_refresh(move || {
         let ui = weak.upgrade().expect("window alive until joined");
-        bridge::refresh_ui(&ui, &b, &files);
-        let snapshot = b.mailbox.lock().expect("mailbox").snapshot.clone();
+        let snapshot = bridge::refresh_ui(&ui, &b, &files).expect("rendered snapshot");
         assert!(snapshot.error.is_none(), "core error: {:?}", snapshot.error);
         match stage.get() {
             0 if snapshot.phase == UiPhase::Browsing => {
@@ -302,56 +301,7 @@ fn public_gguf_combinations_preview_exact_union() {
     ui.set_rows(slint::ModelRc::from(files.clone()));
     view::initialize(&ui, &snapshot);
     callbacks::connect(&ui, &bridge, &files);
-    ui.set_repository("owner/old-model".into());
     ui.show().unwrap();
-    ui.window().take_snapshot().unwrap();
-    // Exercise Slint's real pointer routing, not a select-all callback.
-    use slint::platform::{PointerEventButton, WindowEvent};
-    for _ in 0..3 {
-        ui.window().dispatch_event(WindowEvent::PointerPressed {
-            position: slint::LogicalPosition::new(230.0, 112.0),
-            button: PointerEventButton::Left,
-        });
-        ui.window().dispatch_event(WindowEvent::PointerReleased {
-            position: slint::LogicalPosition::new(230.0, 112.0),
-            button: PointerEventButton::Left,
-        });
-    }
-    ui.window()
-        .dispatch_event(WindowEvent::KeyPressed { text: "z".into() });
-    ui.window()
-        .dispatch_event(WindowEvent::KeyReleased { text: "z".into() });
-    assert_eq!(
-        ui.get_repository().as_str(),
-        "z",
-        "triple-click selects the entire repository input"
-    );
-    ui.set_destination("/tmp/old-directory".into());
-    let height = ui
-        .window()
-        .size()
-        .to_logical(ui.window().scale_factor())
-        .height;
-    for _ in 0..3 {
-        let position = slint::LogicalPosition::new(120.0, height - 120.0);
-        ui.window().dispatch_event(WindowEvent::PointerPressed {
-            position,
-            button: PointerEventButton::Left,
-        });
-        ui.window().dispatch_event(WindowEvent::PointerReleased {
-            position,
-            button: PointerEventButton::Left,
-        });
-    }
-    ui.window()
-        .dispatch_event(WindowEvent::KeyPressed { text: "z".into() });
-    ui.window()
-        .dispatch_event(WindowEvent::KeyReleased { text: "z".into() });
-    assert_eq!(
-        ui.get_destination().as_str(),
-        "z",
-        "triple-click selects the destination input"
-    );
     ui.set_destination(
         root.path()
             .join("download")
@@ -367,8 +317,7 @@ fn public_gguf_combinations_preview_exact_union() {
     let directory = evidence.clone();
     ui.on_refresh(move || {
         let ui = weak.upgrade().unwrap();
-        bridge::refresh_ui(&ui, &b, &files);
-        let snapshot = b.mailbox.lock().unwrap().snapshot.clone();
+        let snapshot = bridge::refresh_ui(&ui, &b, &files).expect("rendered snapshot");
         assert!(snapshot.error.is_none(), "{:?}", snapshot.error);
         if snapshot.phase == UiPhase::Browsing {
             let catalog = snapshot.selection.catalog.as_ref().unwrap();
@@ -552,4 +501,45 @@ fn taller_window_exposes_more_combinations_and_files_below_the_same_headers() {
             "additional height should expose more rows"
         );
     }
+}
+
+#[test]
+fn compact_setup_inputs_and_navigation_preserve_the_draft() {
+    if isolate_window_test("compact_setup_inputs_and_navigation_preserve_the_draft") {
+        return;
+    }
+    use slint::platform::{PointerEventButton, WindowEvent};
+
+    let ui = AppWindow::new().unwrap();
+    ui.set_editable(true);
+    ui.set_repository("owner/old-model".into());
+    ui.set_destination("/tmp/old-directory".into());
+    ui.show().unwrap();
+    ui.window().set_size(slint::LogicalSize::new(800., 600.));
+    ui.window().take_snapshot().unwrap();
+    let click = |x, y| {
+        let position = slint::LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        ui.window()
+            .dispatch_event(WindowEvent::PointerPressed { position, button });
+        ui.window()
+            .dispatch_event(WindowEvent::PointerReleased { position, button });
+    };
+    // Exercise triple-click selection through actual pointer events.
+    for (x, y) in [(230., 122.), (120., 514.)] {
+        for _ in 0..3 {
+            click(x, y);
+        }
+        ui.window()
+            .dispatch_event(WindowEvent::KeyPressed { text: "z".into() });
+        ui.window()
+            .dispatch_event(WindowEvent::KeyReleased { text: "z".into() });
+    }
+    click(650., 34.);
+    assert!(ui.get_settings_open());
+    ui.window().take_snapshot().unwrap();
+    click(200., 34.);
+    assert!(!ui.get_settings_open());
+    assert_eq!(ui.get_repository().as_str(), "z");
+    assert_eq!(ui.get_destination().as_str(), "z");
 }

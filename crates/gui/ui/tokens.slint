@@ -10,7 +10,13 @@ export global Tokens {
     out property <length> label-width: 160px;
     out property <length> body: 14px;
     out property <length> heading: 18px;
-    out property <brush> surface: Palette.background;
+    out property <brush> surface: dark ? #11151d : #f1f5fa;
+    out property <color> panel: dark ? #1b212c : #ffffff;
+    out property <color> line: dark ? #303a49 : #dbe3ee;
+    out property <color> muted: dark ? #afbed2 : #51627a;
+    out property <color> accent: dark ? #77ccff : #0863b2;
+    out property <color> tint: dark ? #203a51 : #e5f2ff;
+    out property <color> subtle: dark ? #242d3b : #f4f7fb;
     out property <brush> ink: Palette.foreground;
     property <color> surface-color: Palette.background;
     property <bool> dark: surface-color.red + surface-color.green + surface-color.blue < 384;
@@ -22,5 +28,46 @@ export global Tokens {
         if tone == 4 { return dark ? #f2c46d : #895900; }
         if tone == 5 { return dark ? #ff9393 : #b52e37; }
         return Palette.foreground;
+    }
+}
+
+export component Panel inherits Rectangle {
+    background: Tokens.panel;
+    border-color: Tokens.line;
+    border-width: 1px;
+    border-radius: 12px;
+    VerticalLayout {
+        padding: 14px;
+        spacing: Tokens.gap;
+        @children
+    }
+}
+
+export component Step inherits HorizontalLayout {
+    in property <string> number;
+    in property <string> title;
+    in property <bool> active;
+    spacing: Tokens.gap;
+    vertical-stretch: 0;
+    Rectangle {
+        width: 24px;
+        height: 24px;
+        border-radius: 8px;
+        background: root.active ? Tokens.accent : Tokens.tint;
+        Text {
+            text: root.number;
+            color: root.active ? Tokens.panel : Tokens.accent;
+            font-weight: 700;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    Text {
+        text: root.title;
+        font-weight: 600;
+        font-size: Tokens.heading;
+        wrap: word-wrap;
+        horizontal-stretch: 1;
+        vertical-alignment: center;
     }
 }

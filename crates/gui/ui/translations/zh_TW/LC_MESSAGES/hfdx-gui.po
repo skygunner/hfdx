@@ -295,8 +295,8 @@ msgstr "說明"
 msgid "Open usage notes, the log directory, and About Slint."
 msgstr "開啟使用說明、記錄目錄和 About Slint。"
 
-msgid "1 Choose a repository"
-msgstr "1 選擇儲存庫"
+msgid "Choose a repository"
+msgstr "選擇儲存庫"
 
 msgid "Model repository"
 msgstr "模型儲存庫"
@@ -382,8 +382,8 @@ msgstr "這些值會儲存為之後工作的預設值。目前工作保留建立
 msgid "Close"
 msgstr "關閉"
 
-msgid "2 Choose files"
-msgstr "2 選擇檔案"
+msgid "Choose files"
+msgstr "選擇檔案"
 
 msgid "View the file list before choosing files."
 msgstr "先查看檔案清單，再選擇檔案。"
@@ -466,8 +466,8 @@ msgstr "符合的檔案被隱藏，因為目前只顯示已選檔案。"
 msgid "Show all matches"
 msgstr "顯示全部符合項目"
 
-msgid "3 Confirm the destination"
-msgstr "3 確認儲存位置"
+msgid "Confirm the destination"
+msgstr "確認儲存位置"
 
 msgid "Destination directory"
 msgstr "儲存目錄"

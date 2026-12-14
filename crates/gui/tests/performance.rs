@@ -127,8 +127,7 @@ fn native_catalog_callback_to_render_measurements() {
     let directory = evidence.clone();
     ui.on_refresh(move || {
         let ui = weak.upgrade().expect("live window");
-        bridge::refresh_ui(&ui, &b, &files);
-        let snapshot = b.mailbox.lock().expect("snapshot").snapshot.clone();
+        let snapshot = bridge::refresh_ui(&ui, &b, &files).expect("rendered snapshot");
         assert!(snapshot.error.is_none(), "core error {:?}", snapshot.error);
         let mut state = measured.borrow_mut();
         if state.index == 31 || snapshot.revision <= state.revision {

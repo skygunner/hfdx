@@ -37,7 +37,6 @@ export component SettingsPane inherits VerticalBox {
     callback appearance-edited;
     padding: Tokens.gap;
     spacing: Tokens.gap;
-    Text { text: @tr("Downloads and verification share the concurrent file limit."); wrap: word-wrap; }
     settings-scroll := ScrollView {
         horizontal-scrollbar-policy: always-off;
         vertical-stretch: 1;
@@ -47,41 +46,9 @@ export component SettingsPane inherits VerticalBox {
             padding: Tokens.gap;
             spacing: Tokens.section;
             VerticalBox {
-                CheckBox { text: @tr("Automatically check for updates"); checked <=> root.auto-check; }
-                ComboBox { model: [@tr("Daily"), @tr("Weekly"), @tr("Monthly (30 days)")]; current-index <=> root.update-frequency; enabled: root.auto-check; }
-                HorizontalBox {
-                    Button { text: @tr("Check for updates"); clicked => { root.maintenance(0); } }
-                    if root.can-update: Button { text: @tr("Update"); clicked => { root.maintenance(1); } }
-                    if root.can-restart: Button { text: @tr("Restart"); clicked => { root.maintenance(3); } }
-                    Button { text: @tr("Draft GitHub issue"); clicked => { root.maintenance(2); } }
-                }
-                Text { text: root.update-status; wrap: word-wrap; }
-            }
-            VerticalBox {
-                spacing: Tokens.gap;
-                Text { text: @tr("Download access tokens"); font-size: Tokens.heading; }
-                Text { text: root.token-help; wrap: word-wrap; }
-                HorizontalBox {
-                    Text { text: "Hugging Face"; width: Tokens.label-width; }
-                    LineEdit { text <=> root.hf-token; input-type: password; accessible-label: @tr("Hugging Face token, saved in configuration"); enabled: !root.saving-tokens; edited => { root.tokens-edited(); } }
-                    Button { text: @tr("Get Hugging Face token"); clicked => { root.get-token(false); } }
-                }
-                HorizontalBox {
-                    Text { text: "ModelScope.ai"; width: Tokens.label-width; }
-                    LineEdit { text <=> root.modelscope-token; input-type: password; accessible-label: @tr("ModelScope token, saved in configuration"); enabled: !root.saving-tokens; edited => { root.tokens-edited(); } }
-                    Button { text: @tr("Get ModelScope token"); clicked => { root.get-token(true); } }
-                }
-                HorizontalBox {
-                    alignment: LayoutAlignment.start;
-                    Button { text: @tr("Save tokens"); primary: true; enabled: !root.saving-tokens; clicked => { root.save-tokens(); } }
-                    if root.token-save-status != "": Text { text: root.token-save-status; wrap: word-wrap; vertical-alignment: center; }
-                }
-                Text { text: @tr("Saved tokens remain available after restart. Clear a field and save to remove its token."); wrap: word-wrap; }
-            }
-            VerticalBox {
                 padding: 0px;
                 spacing: Tokens.gap;
-                Text { text: @tr("Appearance and language"); font-size: Tokens.heading; }
+                Text { text: @tr("Appearance and language"); font-size: Tokens.heading; font-weight: 600; color: Tokens.accent; }
                 HorizontalBox {
                     Text { text: @tr("Language"); width: Tokens.label-width; }
                     ComboBox {
@@ -108,9 +75,30 @@ export component SettingsPane inherits VerticalBox {
                 }
             }
             VerticalBox {
+                spacing: Tokens.gap;
+                Text { text: @tr("Download access tokens"); font-size: Tokens.heading; font-weight: 600; color: Tokens.accent; }
+                Text { text: root.token-help; wrap: word-wrap; }
+                HorizontalBox {
+                    Text { text: "Hugging Face"; width: Tokens.label-width; }
+                    LineEdit { text <=> root.hf-token; input-type: password; accessible-label: @tr("Hugging Face token, saved in configuration"); enabled: !root.saving-tokens; edited => { root.tokens-edited(); } }
+                    Button { text: @tr("Get Hugging Face token"); clicked => { root.get-token(false); } }
+                }
+                HorizontalBox {
+                    Text { text: "ModelScope.ai"; width: Tokens.label-width; }
+                    LineEdit { text <=> root.modelscope-token; input-type: password; accessible-label: @tr("ModelScope token, saved in configuration"); enabled: !root.saving-tokens; edited => { root.tokens-edited(); } }
+                    Button { text: @tr("Get ModelScope token"); clicked => { root.get-token(true); } }
+                }
+                HorizontalBox {
+                    alignment: LayoutAlignment.start;
+                    Button { text: @tr("Save tokens"); primary: true; enabled: !root.saving-tokens; clicked => { root.save-tokens(); } }
+                    if root.token-save-status != "": Text { text: root.token-save-status; wrap: word-wrap; vertical-alignment: center; }
+                }
+                Text { text: @tr("Saved tokens remain available after restart. Clear a field and save to remove its token."); wrap: word-wrap; }
+            }
+            VerticalBox {
                 padding: 0px;
                 spacing: Tokens.gap;
-                Text { text: @tr("Download"); font-size: Tokens.heading; }
+                Text { text: @tr("Download"); font-size: Tokens.heading; font-weight: 600; color: Tokens.accent; }
                 HorizontalBox {
                     Text { text: @tr("Connections per file"); width: Tokens.label-width; }
                     SpinBox { width: 120px; horizontal-stretch: 0; value <=> root.connections; minimum: 1; maximum: 10; accessible-label: @tr("Connections per file"); }
@@ -119,20 +107,21 @@ export component SettingsPane inherits VerticalBox {
                     Text { text: @tr("Concurrent files"); width: Tokens.label-width; }
                     SpinBox { width: 120px; horizontal-stretch: 0; value <=> root.concurrent-files; minimum: 1; maximum: 10; accessible-label: @tr("Concurrent files"); }
                 }
+                Text { text: @tr("Downloads and verification share the concurrent file limit."); wrap: word-wrap; }
                 CheckBox { text: @tr("Verify file integrity after download"); checked <=> root.verify; }
                 Text { text: @tr("Applies to new tasks. Uses repository checksums and reads files after transfer."); wrap: word-wrap; }
             }
             VerticalBox {
                 padding: 0px;
                 spacing: Tokens.gap;
-                Text { text: @tr("Notifications"); font-size: Tokens.heading; }
+                Text { text: @tr("Notifications"); font-size: Tokens.heading; font-weight: 600; color: Tokens.accent; }
                 CheckBox { text: @tr("Show a system notification when a task finishes"); checked <=> root.notify; }
                 CheckBox { text: @tr("Play a sound when a task finishes"); checked <=> root.sound; }
             }
             VerticalBox {
                 padding: 0px;
                 spacing: Tokens.gap;
-                Text { text: @tr("Diagnostics"); font-size: Tokens.heading; }
+                Text { text: @tr("Diagnostics"); font-size: Tokens.heading; font-weight: 600; color: Tokens.accent; }
                 CheckBox { text: @tr("Enable Debug logging"); checked <=> root.debug; }
                 Text { text: @tr("Log directory"); }
                 HorizontalBox {
@@ -145,13 +134,25 @@ export component SettingsPane inherits VerticalBox {
             VerticalBox {
                 padding: 0px;
                 spacing: Tokens.gap;
-                Text { text: @tr("Advanced network"); font-size: Tokens.heading; }
+                Text { text: @tr("Advanced network"); font-size: Tokens.heading; font-weight: 600; color: Tokens.accent; }
                 HorizontalBox { Text { text: @tr("Endpoint"); width: Tokens.label-width; } LineEdit { text <=> root.endpoint; accessible-label: @tr("Endpoint"); edited => { root.endpoint-edited(); } } }
                 CheckBox { text: @tr("Allow HTTP for this endpoint (credentials travel unencrypted)"); checked <=> root.allow-http; }
                 HorizontalBox { Text { text: @tr("Revision"); width: Tokens.label-width; } LineEdit { text <=> root.revision; accessible-label: @tr("Requested revision"); } }
                 HorizontalBox { Text { text: @tr("Endpoint token override"); width: Tokens.label-width; } LineEdit { text <=> root.token; input-type: password; accessible-label: @tr("Endpoint token override, not saved"); } }
                 HorizontalBox { Text { text: @tr("Proxy"); width: Tokens.label-width; } LineEdit { text <=> root.proxy; input-type: password; accessible-label: @tr("Proxy address, password not saved"); placeholder-text: "http://user:password@host:port"; } }
                 Text { text: @tr("Changing the endpoint clears its temporary override. Saved platform tokens are used only with their own official site. Proxy passwords are not saved."); wrap: word-wrap; }
+            }
+            VerticalBox {
+                Text { text: @tr("Update"); font-size: Tokens.heading; font-weight: 600; color: Tokens.accent; }
+                CheckBox { text: @tr("Automatically check for updates"); checked <=> root.auto-check; }
+                ComboBox { model: [@tr("Daily"), @tr("Weekly"), @tr("Monthly (30 days)")]; current-index <=> root.update-frequency; enabled: root.auto-check; }
+                HorizontalBox {
+                    Button { text: @tr("Check for updates"); clicked => { root.maintenance(0); } }
+                    if root.can-update: Button { text: @tr("Update"); clicked => { root.maintenance(1); } }
+                    if root.can-restart: Button { text: @tr("Restart"); clicked => { root.maintenance(3); } }
+                    Button { text: @tr("Draft GitHub issue"); clicked => { root.maintenance(2); } }
+                }
+                if root.update-status != "": Text { text: root.update-status; wrap: word-wrap; }
             }
         }
     }

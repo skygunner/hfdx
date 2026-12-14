@@ -137,7 +137,12 @@ pub fn finish(ui: &AppWindow) {
     }
 }
 
-pub fn refresh_ui(ui: &AppWindow, bridge: &Bridge, files: &crate::files::FilesModel) {
+// Return the rendered snapshot so observers cannot race the next mailbox update.
+pub fn refresh_ui(
+    ui: &AppWindow,
+    bridge: &Bridge,
+    files: &crate::files::FilesModel,
+) -> Option<Arc<AppSnapshot>> {
     match bridge.take_refresh() {
         Ok((snapshot, error, finished)) => {
             view::apply(ui, &snapshot);
@@ -150,7 +155,11 @@ pub fn refresh_ui(ui: &AppWindow, bridge: &Bridge, files: &crate::files::FilesMo
             if finished {
                 finish(ui);
             }
+            Some(snapshot)
         }
-        Err(error) => ui.set_error(error.into()),
+        Err(error) => {
+            ui.set_error(error.into());
+            None
+        }
     }
 }

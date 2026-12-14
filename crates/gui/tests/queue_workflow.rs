@@ -72,8 +72,7 @@ fn gui_adds_second_repository_and_appends_without_resetting_active_download() {
     let target = root.clone();
     ui.on_refresh(move || {
         let ui = weak.upgrade().unwrap();
-        bridge::refresh_ui(&ui, &b, &files);
-        let snapshot = b.mailbox.lock().unwrap().snapshot.clone();
+        let snapshot = bridge::refresh_ui(&ui, &b, &files).expect("rendered snapshot");
         assert!(
             snapshot.error.is_none(),
             "queue GUI error: {:?}",
