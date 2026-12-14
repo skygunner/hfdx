@@ -2235,7 +2235,7 @@ Notice LICENSE-APACHE: [text 62c7a1e35f564068](#text-62c7a1e35f564068)
 
 Notice LICENSE-MIT: [text 23f18e03dc49df91](#text-23f18e03dc49df91)
 
-### serde_json 1.0.154
+### serde_json 1.0.157
 
 Declared: MIT OR Apache-2.0. Upstream: https://github.com/serde-rs/json
 
